@@ -1,5 +1,5 @@
-appId: party.mihomo.app
-productName: Clash Party
+appId: app.noahsark
+productName: "Noah's Ark"
 directories:
   buildResources: build
 files:
@@ -20,15 +20,15 @@ extraResources:
       - '!**/Thumbs.db'
       - '!**/*.map'
 protocols:
-  name: 'Clash Party URI Scheme'
+  name: "Noah's Ark URI Scheme"
   schemes:
     - 'clash'
     - 'mihomo'
 fileAssociations:
   - ext: 'cpx'
-    name: 'Clash Party Plugin'
-    description: 'Clash Party airport plugin descriptor'
-    mimeType: 'application/x-clash-party-plugin'
+    name: "Noah's Ark Plugin"
+    description: "Noah's Ark airport plugin descriptor"
+    mimeType: 'application/x-noahs-ark-plugin'
     role: 'Viewer'
 win:
   requestedExecutionLevel: asInvoker
@@ -38,9 +38,10 @@ win:
   extraFiles:
     - from: build/PORTABLE
       to: PORTABLE
+  executableName: NoahsArk
   target:
     - 7z
-  artifactName: clash-party-windows-${version}-${arch}-portable.${ext}
+  artifactName: noahs-ark-windows-${version}-${arch}-portable.${ext}
 mac:
   asarUnpack:
     - 'node_modules/file-icon/file-icon'
@@ -58,7 +59,7 @@ mac:
     - NSDocumentsFolderUsageDescription: Application requests access to the user's Documents folder.
     - NSDownloadsFolderUsageDescription: Application requests access to the user's Downloads folder.
   notarize: false
-  artifactName: clash-party-macos-${version}-${arch}.${ext}
+  artifactName: noahs-ark-macos-${version}-${arch}.${ext}
 pkg:
   allowAnywhere: false
   allowCurrentUserHome: false
@@ -70,7 +71,7 @@ linux:
   files:
     - 'package.json'
     - '!node_modules/file-icon{,/**}'
-  executableName: mihomo-party
+  executableName: noahs-ark
   icon: build/icon.png
   extraFiles:
     - from: './build/icon.png'
@@ -79,21 +80,21 @@ linux:
       to: 'install.sh'
   desktop:
     entry:
-      Name: Clash Party
+      Name: Noah's Ark
       GenericName: Proxy Client
       Comment: A GUI client based on Mihomo
       MimeType: 'x-scheme-handler/clash;x-scheme-handler/mihomo'
       Keywords: proxy;clash;mihomo;vpn;
-      StartupWMClass: mihomo-party
-      Icon: mihomo-party
+      StartupWMClass: noahs-ark
+      Icon: noahs-ark
   target:
     - deb
     - rpm
     - pacman
     - tar.gz
-  maintainer: mihomo-party-org
+  maintainer: noahs-ark
   category: Utility
-  artifactName: clash-party-linux-${version}-${arch}.${ext}
+  artifactName: noahs-ark-linux-${version}-${arch}.${ext}
 deb:
   afterInstall: 'build/linux/postinst'
   afterRemove: 'build/linux/postuninst'
@@ -126,6 +127,6 @@ pacman:
     - util-linux-libs
     - libsecret
     - wl-clipboard
-  artifactName: clash-party-linux-${version}-${arch}.pkg.tar.zst
+  artifactName: noahs-ark-linux-${version}-${arch}.pkg.tar.zst
 npmRebuild: true
 publish: []

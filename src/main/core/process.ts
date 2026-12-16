@@ -168,14 +168,14 @@ export async function cleanupUnixSockets(): Promise<void> {
     }
   }
 
-  // Current getMihomoIpcPath() produces /tmp/mihomo-party-<uid>-<pid>.sock,
+  // Current getMihomoIpcPath() produces /tmp/noahs-ark-<uid>-<pid>.sock,
   // where <pid> is the parent Electron main-process PID. Previous versions
   // never garbage-collected these when the parent exited, so /tmp accumulates
   // one file per historical session. Sweep them now, but ONLY delete files
   // whose parent PID is no longer running to avoid nuking a sibling instance
   // (another Party window from a different user, an admin-elevated session,
   // etc.) that legitimately owns its own socket.
-  const currentPrefix = `mihomo-party-${uid}-`
+  const currentPrefix = `noahs-ark-${uid}-`
   try {
     const entries = await readdir('/tmp')
     for (const name of entries) {

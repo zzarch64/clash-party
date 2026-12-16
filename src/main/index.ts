@@ -251,7 +251,7 @@ const initPromise = (async () => {
 app
   .whenReady()
   .then(async () => {
-    electronApp.setAppUserModelId('party.mihomo.app')
+    electronApp.setAppUserModelId('app.noahsark')
 
     const { appConfig } = await initPromise
     beginCoreInitialization()

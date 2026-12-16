@@ -11,7 +11,7 @@ vi.mock('electron', () => ({
     // Packaged Windows builds keep data beside the executable. Point exe at the
     // parent of `dataDir` so that directory is `<exe dir>/data` on every OS.
     getPath: (name: string) =>
-      name === 'exe' ? path.join(path.dirname(dataDir), 'Clash Party.exe') : dataDir,
+      name === 'exe' ? path.join(path.dirname(dataDir), 'NoahsArk.exe') : dataDir,
     getPathSync: () => dataDir,
     getVersion: () => '0.0.0-test',
     isPackaged: true,
@@ -124,7 +124,7 @@ describe('local migration', () => {
   beforeEach(() => {
     // Packaged Windows is always portable. Exercise that path on every OS.
     Object.defineProperty(process, 'platform', { value: 'win32' })
-    const root = mkdtempSync(path.join(tmpdir(), 'clash-party-migration-'))
+    const root = mkdtempSync(path.join(tmpdir(), 'noahs-ark-migration-'))
     dataDir = path.join(root, 'data')
     mkdirSync(path.join(dataDir, 'profiles'), { recursive: true })
     vi.resetModules()

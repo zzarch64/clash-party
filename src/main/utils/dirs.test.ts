@@ -7,7 +7,7 @@ let tmpRoot = ''
 let appDataDir = ''
 let exeDir = ''
 let packaged = false
-let appName = 'mihomo-party'
+let appName = 'noahs-ark'
 let devMode = true
 let paths: Record<string, string> = {}
 const setPath = vi.fn((name: string, value: string) => {
@@ -54,15 +54,15 @@ async function withPlatform<T>(platform: NodeJS.Platform, run: () => Promise<T>)
 }
 
 beforeEach(() => {
-  tmpRoot = mkdtempSync(path.join(tmpdir(), 'clash-party-dirs-'))
+  tmpRoot = mkdtempSync(path.join(tmpdir(), 'noahs-ark-dirs-'))
   appDataDir = path.join(tmpRoot, 'app-data')
   exeDir = path.join(tmpRoot, 'runtime', 'Electron.app', 'Contents', 'MacOS')
   packaged = false
   devMode = true
-  appName = 'mihomo-party'
+  appName = 'noahs-ark'
   paths = {
     appData: appDataDir,
-    userData: path.join(appDataDir, 'mihomo-party'),
+    userData: path.join(appDataDir, 'noahs-ark'),
     home: path.join(tmpRoot, 'home'),
     exe: path.join(exeDir, 'Electron')
   }
@@ -85,9 +85,9 @@ describe('configureAppPaths', () => {
     const { configureAppPaths } = await import('./dirs')
     configureAppPaths()
 
-    expect(setName).toHaveBeenCalledWith('mihomo-party-dev')
-    expect(paths.userData).toBe(path.join(appDataDir, 'mihomo-party-dev'))
-    expect(paths.sessionData).toBe(path.join(appDataDir, 'mihomo-party-dev', 'cache'))
+    expect(setName).toHaveBeenCalledWith('noahs-ark-dev')
+    expect(paths.userData).toBe(path.join(appDataDir, 'noahs-ark-dev'))
+    expect(paths.sessionData).toBe(path.join(appDataDir, 'noahs-ark-dev', 'cache'))
   })
 
   it('leaves packaged stable and dev-release builds on production paths', async () => {
@@ -97,8 +97,8 @@ describe('configureAppPaths', () => {
       configureAppPaths()
 
       expect(setName).not.toHaveBeenCalled()
-      expect(paths.userData).toBe(path.join(appDataDir, 'mihomo-party'))
-      expect(paths.sessionData).toBe(path.join(appDataDir, 'mihomo-party', 'cache'))
+      expect(paths.userData).toBe(path.join(appDataDir, 'noahs-ark'))
+      expect(paths.sessionData).toBe(path.join(appDataDir, 'noahs-ark', 'cache'))
     })
   })
 
@@ -118,7 +118,7 @@ describe('configureAppPaths', () => {
     const { configureAppPaths } = await import('./dirs')
     configureAppPaths()
 
-    expect(setName).toHaveBeenCalledWith('mihomo-party-dev')
+    expect(setName).toHaveBeenCalledWith('noahs-ark-dev')
     expect(paths.userData).toBe(path.join(exeDir, 'data'))
     expect(paths.sessionData).toBe(path.join(exeDir, 'data', 'cache'))
     expect(setPath).toHaveBeenLastCalledWith('sessionData', path.join(exeDir, 'data', 'cache'))
@@ -203,7 +203,7 @@ describe('mihomoCorePath for the specific-version core (#1269)', () => {
     const { mihomoCorePath, mihomoCoreDir, specificCoreDir } = await import('./dirs')
 
     expect(mihomoCoreDir()).toBe(path.join(tmpRoot, 'app', 'resources', 'sidecar'))
-    expect(specificCoreDir()).toBe(path.join(appDataDir, 'mihomo-party', 'cores'))
+    expect(specificCoreDir()).toBe(path.join(appDataDir, 'noahs-ark', 'cores'))
     expect(mihomoCorePath('mihomo-specific')).toBe(path.join(specificCoreDir(), fileName))
     expect(path.dirname(mihomoCorePath('mihomo'))).toBe(mihomoCoreDir())
     expect(path.dirname(mihomoCorePath('mihomo-smart'))).toBe(mihomoCoreDir())

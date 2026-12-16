@@ -1,11 +1,10 @@
 {
-  "name": "mihomo-party",
+  "name": "noahs-ark",
   "version": "2.0.5",
-  "description": "Clash Party",
+  "description": "Noah's Ark",
   "type": "module",
   "main": "./out/main/index.js",
-  "author": "mihomo-party-org",
-  "homepage": "https://clashparty.org",
+  "author": "Noah's Ark",
   "scripts": {
     "test": "vitest run",
     "test:watch": "vitest",

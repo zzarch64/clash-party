@@ -2,8 +2,8 @@ import path from 'path'
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 
 const APP_DATA = 'C:\\Users\\me\\AppData\\Roaming'
-const DATA_DIR = path.join(APP_DATA, 'mihomo-party')
-const PORTABLE_DATA_DIR = 'D:\\Clash Party\\data'
+const DATA_DIR = path.join(APP_DATA, 'noahs-ark')
+const PORTABLE_DATA_DIR = 'D:\\NoahsArk\\data'
 const RUNNER = path.join(DATA_DIR, 'tasks', 'mihomo-party-run.exe')
 
 const mocks = vi.hoisted(() => ({
@@ -26,7 +26,7 @@ vi.mock('fs/promises', () => ({
 vi.mock('electron', () => ({ app: { getPath: () => APP_DATA } }))
 vi.mock('../utils/dirs', () => ({
   dataDir: () => mocks.dataDir,
-  exePath: () => 'D:\\Clash Party\\Clash Party.exe',
+  exePath: () => 'D:\\NoahsArk\\NoahsArk.exe',
   homeDir: 'C:\\Users\\me'
 }))
 vi.mock('../utils/logger', () => ({
@@ -43,7 +43,7 @@ function mockWindows(registry = false): void {
   })
   mocks.execFile.mockImplementation((_file: string, args: string[], cb: ExecCallback) => {
     if (args[0] === 'query' && !registry) cb(new Error('not found'))
-    else cb(null, { stdout: registry ? 'mihomo-party    REG_SZ    "x"' : '', stderr: '' })
+    else cb(null, { stdout: registry ? 'noahs-ark    REG_SZ    "x"' : '', stderr: '' })
   })
 }
 
@@ -117,9 +117,9 @@ describe('enableAutoRun on Windows', () => {
       expect.arrayContaining([
         'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run',
         '/v',
-        'mihomo-party',
+        'noahs-ark',
         '/d',
-        '"D:\\Clash Party\\Clash Party.exe"'
+        '"D:\\NoahsArk\\NoahsArk.exe"'
       ])
     )
     expect(commands().some((command) => command.includes('RunAs'))).toBe(false)
@@ -139,7 +139,7 @@ describe('disableAutoRun on Windows', () => {
       expect.arrayContaining([
         'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run',
         '/v',
-        'mihomo-party'
+        'noahs-ark'
       ])
     )
     expect(commands().some((command) => command.includes('RunAs'))).toBe(false)

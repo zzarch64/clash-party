@@ -57,7 +57,7 @@ vi.mock('./sys/ssid', () => ({ stopSSIDCheck: h.stopSSIDCheck }))
 vi.mock('./traffic/recorder', () => ({ closeTrafficUsage: h.closeTrafficUsage }))
 vi.mock('./resolve/trafficMonitor', () => ({ stopMonitor: h.stopMonitor }))
 vi.mock('./utils/dirs', () => ({
-  exePath: () => 'C:\\Clash Party\\Clash Party.exe',
+  exePath: () => 'C:\\NoahsArk\\NoahsArk.exe',
   appConfigPath: () => h.configPath
 }))
 vi.mock('./window', () => ({ saveMainWindowState: vi.fn() }))

@@ -51,7 +51,7 @@ function setPlatform(platform: NodeJS.Platform): void {
 }
 
 function portableArchive(version: string): string {
-  return path.join('/updates', `clash-party-windows-${version}-${process.arch}-portable.7z`)
+  return path.join('/updates', `noahs-ark-windows-${version}-${process.arch}-portable.7z`)
 }
 
 beforeEach(async () => {

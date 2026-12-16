@@ -18,7 +18,6 @@ import * as chromeRequest from '../utils/chromeRequest'
 const GITHUB_PROXIES = [
   'https://gh-proxy.org',
   'https://ghfast.top',
-  'https://down.clashparty.org',
   'https://download.mihomo.party'
 ]
 
@@ -151,11 +150,11 @@ async function installUpdate(version: string): Promise<void> {
     await Promise.all([getControledMihomoConfig(), getAppConfig()])
   const githubBase = `https://github.com/mihomo-party-org/mihomo-party/releases/download/v${version}/`
   const fileMap = {
-    'win32-x64': `clash-party-windows-${version}-x64-portable.7z`,
-    'win32-ia32': `clash-party-windows-${version}-ia32-portable.7z`,
-    'win32-arm64': `clash-party-windows-${version}-arm64-portable.7z`,
-    'darwin-x64': `clash-party-macos-${version}-x64.pkg`,
-    'darwin-arm64': `clash-party-macos-${version}-arm64.pkg`
+    'win32-x64': `noahs-ark-windows-${version}-x64-portable.7z`,
+    'win32-ia32': `noahs-ark-windows-${version}-ia32-portable.7z`,
+    'win32-arm64': `noahs-ark-windows-${version}-arm64-portable.7z`,
+    'darwin-x64': `noahs-ark-macos-${version}-x64.pkg`,
+    'darwin-arm64': `noahs-ark-macos-${version}-arm64.pkg`
   }
   let file = fileMap[`${process.platform}-${process.arch}`]
   if (!file) {

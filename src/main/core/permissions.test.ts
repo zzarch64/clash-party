@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 
-const CORE_DIR = '/Applications/Clash Party.app/Contents/Resources/sidecar'
+const CORE_DIR = '/Applications/NoahsArk.app/Contents/Resources/sidecar'
 
 const mocks = vi.hoisted(() => ({
   execFile: vi.fn(),
@@ -126,7 +126,7 @@ describe('waitForAdminRestartSource', () => {
   })
 
   it('blocks until the instance that asked for the restart has exited', async () => {
-    process.argv = ['Clash Party.exe', '--admin-restart-for-tun', '--admin-restart-wait-pid=4321']
+    process.argv = ['NoahsArk.exe', '--admin-restart-for-tun', '--admin-restart-wait-pid=4321']
     // Still running for two checks (one of them without access), then gone.
     killSpy
       .mockImplementationOnce(() => true)
@@ -145,7 +145,7 @@ describe('waitForAdminRestartSource', () => {
   })
 
   it('gives up after the timeout when the old instance never exits', async () => {
-    process.argv = ['Clash Party.exe', '--admin-restart-wait-pid=4321']
+    process.argv = ['NoahsArk.exe', '--admin-restart-wait-pid=4321']
     killSpy.mockImplementation(() => true)
     const now = vi.spyOn(Date, 'now')
     let clock = 0
@@ -160,9 +160,9 @@ describe('waitForAdminRestartSource', () => {
   })
 
   it.each([
-    ['no wait argument', ['Clash Party.exe', '--admin-restart-for-tun']],
-    ['an invalid process id', ['Clash Party.exe', '--admin-restart-wait-pid=abc']],
-    ['a zero process id', ['Clash Party.exe', '--admin-restart-wait-pid=0']]
+    ['no wait argument', ['NoahsArk.exe', '--admin-restart-for-tun']],
+    ['an invalid process id', ['NoahsArk.exe', '--admin-restart-wait-pid=abc']],
+    ['a zero process id', ['NoahsArk.exe', '--admin-restart-wait-pid=0']]
   ])('does not wait with %s', async (_name, argv) => {
     process.argv = argv
     const { waitForAdminRestartSource } = await import('./permissions')
@@ -173,7 +173,7 @@ describe('waitForAdminRestartSource', () => {
 
   it('does nothing on other platforms', async () => {
     setPlatform('darwin')
-    process.argv = ['Clash Party', '--admin-restart-wait-pid=4321']
+    process.argv = ['NoahsArk', '--admin-restart-wait-pid=4321']
     const { waitForAdminRestartSource } = await import('./permissions')
 
     waitForAdminRestartSource()
@@ -212,7 +212,7 @@ describe('checkHighPrivilegeCore on Windows', () => {
     // the administrator's normal core look like an elevated one in this session.
     mockCommands(
       [
-        row('Clash Party.exe', process.pid, 2),
+        row('NoahsArk.exe', process.pid, 2),
         row('mihomo.exe', 4321, 1),
         // A disconnected session has an empty session name.
         '"mihomo.exe","5678","","3","12,345 K"'
@@ -227,11 +227,7 @@ describe('checkHighPrivilegeCore on Windows', () => {
 
   it('still detects an elevated core in the current session', async () => {
     mockCommands(
-      [
-        row('Clash Party.exe', process.pid, 1),
-        row('mihomo.exe', 4321, 1),
-        row('mihomo.exe', 99, 2)
-      ],
+      [row('NoahsArk.exe', process.pid, 1), row('mihomo.exe', 4321, 1), row('mihomo.exe', 99, 2)],
       [{ Name: 'mihomo', Id: 4321, Path: null }]
     )
     const { checkHighPrivilegeCore } = await import('./permissions')
@@ -244,7 +240,7 @@ describe('checkHighPrivilegeCore on Windows', () => {
 
   it('still detects a core running in the services session', async () => {
     mockCommands(
-      [row('Clash Party.exe', process.pid, 1), row('mihomo.exe', 4321, 0)],
+      [row('NoahsArk.exe', process.pid, 1), row('mihomo.exe', 4321, 0)],
       [{ Name: 'mihomo', Id: 4321, Path: null }]
     )
     const { checkHighPrivilegeCore } = await import('./permissions')
@@ -260,7 +256,7 @@ describe('checkHighPrivilegeCore on Windows', () => {
   })
 
   it('gives the full process scan enough time on a slow machine (#2322)', async () => {
-    mockCommands([row('Clash Party.exe', process.pid, 1)], [])
+    mockCommands([row('NoahsArk.exe', process.pid, 1)], [])
     const { checkHighPrivilegeCore } = await import('./permissions')
 
     await checkHighPrivilegeCore()
@@ -314,7 +310,7 @@ describe('checkHighPrivilegeCore on Windows', () => {
           if (args.includes('/FI')) {
             cb(null, { stdout: '"svchost.exe","13848","Services","0","9,000 K"', stderr: '' })
           } else {
-            cb(null, { stdout: row('Clash Party.exe', process.pid, 1), stderr: '' })
+            cb(null, { stdout: row('NoahsArk.exe', process.pid, 1), stderr: '' })
           }
         }
       )
@@ -326,7 +322,7 @@ describe('checkHighPrivilegeCore on Windows', () => {
     it('ignores a core it can still signal (same privileges) or one that has exited', async () => {
       for (const killError of [undefined, 'ESRCH']) {
         mockPidFileCore(13848, killError)
-        mockCommands([row('Clash Party.exe', process.pid, 1)], [])
+        mockCommands([row('NoahsArk.exe', process.pid, 1)], [])
         const { checkHighPrivilegeCore } = await import('./permissions')
 
         expect(await checkHighPrivilegeCore()).toBe(false)
