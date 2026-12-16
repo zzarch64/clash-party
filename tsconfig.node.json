@@ -5,8 +5,7 @@
     "vite.config.*",
     "src/main/**/*",
     "src/preload/**/*",
-    "src/shared/**/*",
-    "src/host/**/*"
+    "src/shared/**/*"
   ],
   "exclude": ["**/*.test.ts", "**/*.test.tsx", "**/__fixtures__/**", "node_modules"],
   "compilerOptions": {

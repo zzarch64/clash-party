@@ -1,4 +1,4 @@
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 pub fn home_dir() -> PathBuf {
     std::env::var("HOME")
@@ -22,10 +22,9 @@ pub fn app_data_dir() -> PathBuf {
 }
 
 /// Windows packaged builds keep user data beside the executable. A PORTABLE
-/// marker selects the same layout for every other build. Nothing here asks
-/// for administrator rights.
-pub fn data_dir(exe: &std::path::Path, packaged: bool) -> PathBuf {
-    let exe_dir = exe.parent().unwrap_or_else(|| std::path::Path::new("."));
+/// marker selects the same layout for every other build.
+pub fn data_dir(exe: &Path, packaged: bool) -> PathBuf {
+    let exe_dir = exe.parent().unwrap_or_else(|| Path::new("."));
     let portable = (cfg!(windows) && packaged) || exe_dir.join("PORTABLE").exists();
     if portable {
         return exe_dir.join("data");
@@ -33,15 +32,24 @@ pub fn data_dir(exe: &std::path::Path, packaged: bool) -> PathBuf {
     app_data_dir().join(if packaged { "noahs-ark" } else { "noahs-ark-dev" })
 }
 
-pub fn node_binary(exe_dir: &std::path::Path) -> PathBuf {
-    let bundled = if cfg!(windows) {
-        exe_dir.join("node.exe")
-    } else {
-        exe_dir.join("node")
-    };
-    if bundled.exists() {
-        bundled
-    } else {
-        PathBuf::from(if cfg!(windows) { "node.exe" } else { "node" })
+pub fn bundled_dir(exe: &Path) -> PathBuf {
+    let exe_dir = exe.parent().unwrap_or_else(|| Path::new("."));
+    let beside = exe_dir.join("resources");
+    if beside.join("sidecar").exists() || beside.join("files").exists() {
+        return beside;
     }
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../extra")
+}
+
+pub fn core_binary(exe: &Path, name: &str) -> PathBuf {
+    let file = if cfg!(windows) {
+        format!("{name}.exe")
+    } else {
+        name.to_string()
+    };
+    bundled_dir(exe).join("sidecar").join(file)
+}
+
+pub fn geodata_dir(exe: &Path) -> PathBuf {
+    bundled_dir(exe).join("files")
 }

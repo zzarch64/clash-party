@@ -5,14 +5,25 @@
   "identifier": "app.noahsark",
   "mainBinaryName": "NoahsArk",
   "build": {
-    "beforeDevCommand": "pnpm run build:host",
+    "beforeDevCommand": "pnpm run build:ui && pnpm exec vite preview --host 127.0.0.1 --port 17321 --strictPort",
     "devUrl": "http://127.0.0.1:17321",
-    "beforeBuildCommand": "pnpm run build:host",
+    "beforeBuildCommand": "pnpm run build:ui",
     "frontendDist": "../out/renderer"
   },
   "app": {
     "withGlobalTauri": true,
-    "windows": [],
+    "windows": [
+      {
+        "label": "main",
+        "title": "Noah's Ark",
+        "width": 800,
+        "height": 600,
+        "minWidth": 800,
+        "minHeight": 600,
+        "center": true,
+        "decorations": true
+      }
+    ],
     "security": {
       "csp": null
     }

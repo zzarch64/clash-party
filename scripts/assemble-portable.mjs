@@ -34,25 +34,8 @@ mkdirSync(output, { recursive: true })
 cpSync(binary, path.join(output, exeName))
 if (process.platform !== 'win32') spawnSync('chmod', ['755', path.join(output, exeName)])
 
-const host = path.join(root, 'out', 'host')
-const core = path.join(output, 'core')
-mkdirSync(path.join(core, 'node_modules'), { recursive: true })
-for (const file of ['index.cjs', 'database-worker.cjs', 'sync-worker.cjs']) {
-  cpSync(path.join(host, file), path.join(core, file))
-}
-cpSync(
-  path.join(host, 'node_modules', 'sysproxy-rs'),
-  path.join(core, 'node_modules', 'sysproxy-rs'),
-  {
-    recursive: true
-  }
-)
 cpSync(path.join(root, 'extra'), path.join(output, 'resources'), { recursive: true })
 cpSync(path.join(root, 'build', 'PORTABLE'), path.join(output, 'PORTABLE'))
-
-const bundledNode = windows ? path.join(root, 'dist', 'node.exe') : process.execPath
-const nodeName = windows ? 'node.exe' : 'node'
-if (existsSync(bundledNode)) cpSync(bundledNode, path.join(output, nodeName))
 
 const archiveBase = path.join(root, 'dist', `${folderName}`)
 spawnSync(
