@@ -90,6 +90,21 @@ describe('configureAppPaths', () => {
     expect(paths.sessionData).toBe(path.join(appDataDir, 'mihomo-party', 'cache'))
   })
 
+  it('stores packaged Windows data next to the executable', async () => {
+    packaged = true
+    const originalPlatform = process.platform
+    Object.defineProperty(process, 'platform', { value: 'win32' })
+    try {
+      const { configureAppPaths, dataDir } = await import('./dirs')
+      configureAppPaths()
+
+      expect(paths.userData).toBe(path.join(exeDir, 'data'))
+      expect(dataDir()).toBe(path.join(exeDir, 'data'))
+    } finally {
+      Object.defineProperty(process, 'platform', { value: originalPlatform })
+    }
+  })
+
   it('keeps portable userData precedence over local development isolation', async () => {
     writeFixture(path.join(exeDir, 'PORTABLE'), '')
     const { configureAppPaths } = await import('./dirs')

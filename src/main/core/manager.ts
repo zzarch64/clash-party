@@ -54,8 +54,7 @@ import { syncControlDnsAfterApply, type DnsOverrideGuardResult } from './dnsOver
 import { syncSmartModelToTestDir } from './smartModel'
 import {
   checkAdminRestartForTun as checkAdminRestartForTunWithRestart,
-  getSessionAdminStatus,
-  setStopCoreBeforeAdminRestart
+  getSessionAdminStatus
 } from './permissions'
 import {
   cleanupSocketFile,
@@ -1197,8 +1196,6 @@ export async function stopCoreForExit(): Promise<void> {
     ensureCoreProcessExited(stoppedChild).then(() => stopCoreProcessWatchdog(stoppedChild?.pid))
   ])
 }
-
-setStopCoreBeforeAdminRestart(stopCore)
 
 async function ensureCoreProcessExited(proc: ChildProcess | null): Promise<void> {
   if (!proc) return

@@ -120,30 +120,6 @@ export function createTourDriver(t: TFunction, navigate: NavigateFunction): void
         }
       },
       {
-        element: '.tun-card',
-        popover: {
-          title: t('guide.tun.title'),
-          description: t('guide.tun.description'),
-          side: 'right',
-          align: 'start',
-          onNextClick: async (): Promise<void> => {
-            navigate('/tun')
-            setTimeout(() => {
-              driverInstance?.moveNext()
-            }, 0)
-          }
-        }
-      },
-      {
-        element: '.tun-settings',
-        popover: {
-          title: t('guide.tunSetting.title'),
-          description: t('guide.tunSetting.description'),
-          side: 'bottom',
-          align: 'start'
-        }
-      },
-      {
         element: '.override-card',
         popover: {
           title: t('guide.override.title'),

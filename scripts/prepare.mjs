@@ -332,11 +332,6 @@ const resolveBundleMRS = () =>
     file: 'BundleMRS.7z',
     downloadURL: `https://github.com/MetaCubeX/meta-rules-dat/releases/download/latest/BundleMRS.7z`
   })
-const resolveEnableLoopback = () =>
-  resolveResource({
-    file: 'enableLoopback.exe',
-    downloadURL: `https://github.com/Kuingsmile/uwp-tool/releases/download/latest/enableLoopback.exe`
-  })
 /* ======= sysproxy-rs ======= */
 const SYSPROXY_RS_URL_PREFIX =
   'https://github.com/mihomo-party-org/sysproxy-rs-opti/releases/latest/download'
@@ -535,12 +530,6 @@ const tasks = [
     name: 'font',
     func: resolveFont,
     retry: 5
-  },
-  {
-    name: 'enableLoopback',
-    func: resolveEnableLoopback,
-    retry: 5,
-    winOnly: true
   },
   {
     name: 'sysproxy',

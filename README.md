@@ -32,7 +32,7 @@
 ### 特性
 
 - [x] 一键 Smart Core 规则覆写，基于 AI 模型自动选择最优节点 详细介绍请看 [这里](https://clashparty.org/docs/guide/smart-core)
-- [x] 开箱即用，无需服务模式的 Tun
+- [x] Windows 便携版无需管理员权限，使用系统代理，不包含 TUN、服务和安装程序
 - [x] 多种配色主题可选，UI 焕然一新
 - [x] 支持大部分 Mihomo(Clash Meta) 常用配置修改
 - [x] 内置 Smart内核 与 Mihomo(Clash Meta) 内核

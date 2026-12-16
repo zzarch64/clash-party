@@ -12,7 +12,6 @@ import {
 import { SortableContext } from '@dnd-kit/sortable'
 import { NavigateFunction, useNavigate } from 'react-router-dom'
 import SysproxySwitcher from '@renderer/components/sider/sysproxy-switcher'
-import TunSwitcher from '@renderer/components/sider/tun-switcher'
 import ProfileCard from '@renderer/components/sider/profile-card'
 import ProxyCard from '@renderer/components/sider/proxy-card'
 import RuleCard from '@renderer/components/sider/rule-card'
@@ -33,7 +32,6 @@ import { DEFAULT_SIDER_ORDER } from '../../../../shared/appConfig'
 
 const componentMap: Record<SiderCardKey, React.FC<{ iconOnly?: boolean; expanded?: boolean }>> = {
   sysproxy: SysproxySwitcher,
-  tun: TunSwitcher,
   profile: ProfileCard,
   proxy: ProxyCard,
   mihomo: MihomoCoreCard,

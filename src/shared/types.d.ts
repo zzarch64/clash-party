@@ -4,7 +4,6 @@ type SysProxyMode = 'auto' | 'manual'
 type CardStatus = 'col-span-2' | 'col-span-1' | 'hidden'
 type SiderCardKey =
   | 'sysproxy'
-  | 'tun'
   | 'profile'
   | 'proxy'
   | 'rule'

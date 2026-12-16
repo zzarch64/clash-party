@@ -1,4 +1,3 @@
-import { tmpdir } from 'os'
 import { mkdir, readFile, rm, writeFile } from 'fs/promises'
 import { exec, execFile } from 'child_process'
 import { existsSync } from 'fs'
@@ -7,7 +6,6 @@ import path from 'path'
 import { app } from 'electron'
 import { dataDir, exePath, homeDir } from '../utils/dirs'
 import { managerLogger } from '../utils/logger'
-import { checkAdminPrivileges } from '../core/admin'
 
 const appName = 'mihomo-party'
 // 1.8.2 及更早版本的开机任务不直接启动应用，而是让数据目录里的 mihomo-party-run.exe 去启动当时的 exe。
@@ -31,81 +29,27 @@ async function removeDarwinLegacyLoginItems(): Promise<void> {
   }
 }
 
-function getTaskXml(asAdmin: boolean): string {
-  const runLevel = asAdmin ? 'HighestAvailable' : 'LeastPrivilege'
-  return `<?xml version="1.0" encoding="UTF-16"?>
-<Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
-  <Triggers>
-    <LogonTrigger>
-      <Enabled>true</Enabled>
-      <Delay>PT3S</Delay>
-    </LogonTrigger>
-  </Triggers>
-  <Principals>
-    <Principal id="Author">
-      <LogonType>InteractiveToken</LogonType>
-      <RunLevel>${runLevel}</RunLevel>
-    </Principal>
-  </Principals>
-  <Settings>
-    <MultipleInstancesPolicy>Parallel</MultipleInstancesPolicy>
-    <DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>
-    <StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>
-    <AllowHardTerminate>false</AllowHardTerminate>
-    <StartWhenAvailable>false</StartWhenAvailable>
-    <RunOnlyIfNetworkAvailable>false</RunOnlyIfNetworkAvailable>
-    <IdleSettings>
-      <StopOnIdleEnd>false</StopOnIdleEnd>
-      <RestartOnIdle>false</RestartOnIdle>
-    </IdleSettings>
-    <AllowStartOnDemand>true</AllowStartOnDemand>
-    <Enabled>true</Enabled>
-    <Hidden>false</Hidden>
-    <RunOnlyIfIdle>false</RunOnlyIfIdle>
-    <WakeToRun>false</WakeToRun>
-    <ExecutionTimeLimit>PT0S</ExecutionTimeLimit>
-    <Priority>3</Priority>
-  </Settings>
-  <Actions Context="Author">
-    <Exec>
-      <Command>"${exePath()}"</Command>
-    </Exec>
-  </Actions>
-</Task>
-`
-}
+const windowsRunKey = 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run'
 
-// 查询开机任务：不存在、旧版（启动的是失效的旧程序）或当前版本
-async function queryAutoRunTask(): Promise<'none' | 'legacy' | 'current'> {
+// 旧版用计划任务开机启动，创建和删除都会弹出 UAC。便携版只使用当前用户的注册表项。
+// 删除已有任务时不提权：删不掉就留下，不再弹管理员窗口。
+async function deleteScheduledTask(): Promise<void> {
   try {
-    const { stdout } = await promisify(exec)(
-      `chcp 437 && %SystemRoot%\\System32\\schtasks.exe /query /tn "${appName}" /xml`,
-      { windowsHide: true }
-    )
-    // 输出可能是 UTF-16，去掉空字符后再查找
-    return stdout.replace(/\0/g, '').includes(legacyRunnerName) ? 'legacy' : 'current'
-  } catch {
-    return 'none'
+    await promisify(exec)(`%SystemRoot%\\System32\\schtasks.exe /delete /tn "${appName}" /f`, {
+      windowsHide: true
+    })
+  } catch (error) {
+    await managerLogger.info('Scheduled task was not removed without elevation', error)
   }
 }
 
-// 删除旧版的启动程序，让残留的旧任务静默失败而不是开机弹窗；以管理员运行时顺便把任务改写成启动当前程序
+// 删除旧版的启动程序。便携版不再改写计划任务。
 export async function cleanupLegacyAutoRun(): Promise<void> {
   if (process.platform !== 'win32') return
   // 便携版和安装版的数据目录不同，旧程序也可能留在安装版的数据目录里
   const runners = [...new Set([dataDir(), path.join(app.getPath('appData'), appName)])]
     .map((dir) => path.join(dir, 'tasks', legacyRunnerName))
     .filter((runner) => existsSync(runner))
-  if (runners.length === 0) return
-
-  try {
-    if ((await queryAutoRunTask()) === 'legacy' && (await checkAdminPrivileges())) {
-      await enableAutoRun()
-    }
-  } catch (error) {
-    await managerLogger.warn('Failed to rewrite legacy auto-run task:', error)
-  }
-
   for (const runner of runners) {
     try {
       await rm(runner, { force: true })
@@ -118,16 +62,8 @@ export async function cleanupLegacyAutoRun(): Promise<void> {
 
 export async function checkAutoRun(): Promise<boolean> {
   if (process.platform === 'win32') {
-    const execFilePromise = promisify(execFile)
-    // 先检查任务计划程序；旧版任务启动的是失效的旧程序，不算已开启
-    if ((await queryAutoRunTask()) === 'current') {
-      return true
-    }
-
-    // 检查注册表备用方案
     try {
-      const regPath = 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run'
-      const { stdout } = await execFilePromise('reg', ['query', regPath, '/v', appName])
+      const { stdout } = await promisify(execFile)('reg', ['query', windowsRunKey, '/v', appName])
       return stdout.includes(appName)
     } catch {
       return false
@@ -146,71 +82,20 @@ export async function checkAutoRun(): Promise<boolean> {
 
 export async function enableAutoRun(): Promise<void> {
   if (process.platform === 'win32') {
-    const execPromise = promisify(exec)
-    const execFilePromise = promisify(execFile)
-    const regPath = 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run'
-    const taskFilePath = path.join(tmpdir(), `${appName}.xml`)
-    const isAdmin = await checkAdminPrivileges()
-    await writeFile(taskFilePath, Buffer.from(`\ufeff${getTaskXml(isAdmin)}`, 'utf-16le'))
-
-    let taskCreated = false
-
-    try {
-      await execFilePromise('reg', ['delete', regPath, '/v', appName, '/f'])
-    } catch {
-      // ignore
-    }
-
-    if (isAdmin) {
-      try {
-        await execPromise(
-          `%SystemRoot%\\System32\\schtasks.exe /create /tn "${appName}" /xml "${taskFilePath}" /f`
-        )
-        taskCreated = true
-      } catch (error) {
-        await managerLogger.warn('Failed to create scheduled task as admin:', error)
-      }
-    } else {
-      try {
-        await execPromise(
-          `powershell -NoProfile -Command "Start-Process schtasks -Verb RunAs -ArgumentList '/create', '/tn', '${appName}', '/xml', '${taskFilePath}', '/f' -WindowStyle Hidden -Wait"`
-        )
-        // 验证任务是否创建成功
-        await new Promise((resolve) => setTimeout(resolve, 1000))
-      } catch {
-        await managerLogger.info('Scheduled task creation failed, trying registry fallback')
-      }
-    }
-
-    if (!taskCreated) {
-      // 拒绝 UAC 时旧版任务仍在，不能当作创建成功，否则会跳过注册表备用方案
-      taskCreated = (await queryAutoRunTask()) === 'current'
-      if (!taskCreated) {
-        await managerLogger.warn('Scheduled task creation may have failed or been rejected')
-      }
-    }
-
-    // 任务计划程序失败时使用注册表备用方案（适用于 Windows IoT LTSC 等受限环境）
-    if (!taskCreated) {
-      await managerLogger.info('Using registry fallback for auto-run')
-      try {
-        const regValue = `"${exePath()}"`
-        await execFilePromise('reg', [
-          'add',
-          regPath,
-          '/v',
-          appName,
-          '/t',
-          'REG_SZ',
-          '/d',
-          regValue,
-          '/f'
-        ])
-        await managerLogger.info('Registry auto-run entry created successfully')
-      } catch (regError) {
-        await managerLogger.error('Failed to create registry auto-run entry:', regError)
-      }
-    }
+    await deleteScheduledTask()
+    const regValue = `"${exePath()}"`
+    await promisify(execFile)('reg', [
+      'add',
+      windowsRunKey,
+      '/v',
+      appName,
+      '/t',
+      'REG_SZ',
+      '/d',
+      regValue,
+      '/f'
+    ])
+    await managerLogger.info('Registry auto-run entry created')
   }
   if (process.platform === 'darwin') {
     await removeDarwinLegacyLoginItems()
@@ -247,29 +132,11 @@ Categories=Utility;
 
 export async function disableAutoRun(): Promise<void> {
   if (process.platform === 'win32') {
-    const execPromise = promisify(exec)
-    const execFilePromise = promisify(execFile)
-    const isAdmin = await checkAdminPrivileges()
-
-    // 删除任务计划程序中的任务
+    await deleteScheduledTask()
     try {
-      if (isAdmin) {
-        await execPromise(`%SystemRoot%\\System32\\schtasks.exe /delete /tn "${appName}" /f`)
-      } else {
-        await execPromise(
-          `powershell -NoProfile -Command "Start-Process schtasks -Verb RunAs -ArgumentList '/delete', '/tn', '${appName}', '/f' -WindowStyle Hidden -Wait"`
-        )
-      }
+      await promisify(execFile)('reg', ['delete', windowsRunKey, '/v', appName, '/f'])
     } catch {
-      // 任务可能不存在，忽略错误
-    }
-
-    // 同时删除注册表备用方案
-    try {
-      const regPath = 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run'
-      await execFilePromise('reg', ['delete', regPath, '/v', appName, '/f'])
-    } catch {
-      // 注册表项可能不存在，忽略错误
+      // 注册表项可能不存在
     }
   }
   if (process.platform === 'darwin') {

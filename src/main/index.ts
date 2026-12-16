@@ -2,7 +2,6 @@ import { execFile } from 'child_process'
 import { promisify } from 'util'
 import { electronApp, optimizer } from '@electron-toolkit/utils'
 import { app, dialog, ipcMain } from 'electron'
-import i18next from 'i18next'
 import { initI18n } from '../shared/i18n'
 import { registerIpcMainHandlers } from './utils/ipc'
 import { getAppConfig, patchAppConfig, subscribeAppConfig } from './config'
@@ -11,11 +10,8 @@ import {
   completeCoreInitialization,
   startCoreForStartup,
   checkAdminRestartForTun,
-  checkHighPrivilegeCore,
-  restartAsAdmin,
   waitForAdminRestartSource,
   initAdminStatus,
-  checkAdminPrivileges,
   initCoreWatcher
 } from './core/manager'
 import { createTray } from './resolve/tray'
@@ -232,9 +228,6 @@ app.on('open-file', (event, filePath) => {
 const initPromise = (async () => {
   await initBasic()
 
-  const adminPromise: Promise<boolean> =
-    process.platform === 'win32' ? checkAdminPrivileges().catch(() => false) : Promise.resolve(true)
-
   const appConfigPromise = (async () => {
     try {
       const cfg = await getAppConfig()
@@ -252,56 +245,20 @@ const initPromise = (async () => {
     }
   })()
 
-  return { appConfig: await appConfigPromise, adminPromise }
+  return { appConfig: await appConfigPromise }
 })()
-
-async function ensureNoHighPrivilegeCore(isAdmin: boolean): Promise<boolean> {
-  if (process.platform !== 'win32' || isAdmin) return true
-
-  try {
-    if (!(await checkHighPrivilegeCore())) return true
-
-    const choice = dialog.showMessageBoxSync({
-      type: 'warning',
-      title: i18next.t('core.highPrivilege.title'),
-      message: i18next.t('core.highPrivilege.message'),
-      buttons: [i18next.t('common.confirm'), i18next.t('common.cancel')],
-      defaultId: 0,
-      cancelId: 1
-    })
-
-    if (choice === 0) {
-      try {
-        await restartAsAdmin(false)
-        app.exit(0)
-      } catch (error) {
-        safeShowErrorBox('common.error.adminRequired', `${error}`)
-        app.exit(1)
-      }
-    } else {
-      app.exit(0)
-    }
-    return false
-  } catch (e) {
-    mainLogger.error('Failed to check high privilege core', e)
-    return true
-  }
-}
 
 app
   .whenReady()
   .then(async () => {
     electronApp.setAppUserModelId('party.mihomo.app')
 
-    const { appConfig, adminPromise } = await initPromise
+    const { appConfig } = await initPromise
     beginCoreInitialization()
 
-    // 安全检查尽早并行执行，但只用一个布尔 gate 控制核心启动。
     const startupSafetyPromise = (async (): Promise<boolean> => {
-      const isAdmin = await adminPromise
       await initAdminStatus()
-      if (!(await ensureSupportedWindowsPowerShell())) return false
-      return ensureNoHighPrivilegeCore(isAdmin)
+      return ensureSupportedWindowsPowerShell()
     })().catch((error) => {
       mainLogger.error('Startup safety checks failed', error)
       return false

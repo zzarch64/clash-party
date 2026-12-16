@@ -7,7 +7,6 @@ import type { FC } from 'react'
 
 const titleMap: Record<string, string> = {
   sysproxyCardStatus: 'sider.cards.systemProxy',
-  tunCardStatus: 'sider.cards.tun',
   profileCardStatus: 'sider.cards.profiles',
   proxyCardStatus: 'sider.cards.proxies',
   ruleCardStatus: 'sider.cards.rules',
@@ -35,7 +34,6 @@ const SiderConfig: FC = () => {
 
   const cardStatus = {
     sysproxyCardStatus: appConfig?.sysproxyCardStatus || 'col-span-1',
-    tunCardStatus: appConfig?.tunCardStatus || 'col-span-1',
     profileCardStatus: appConfig?.profileCardStatus || 'col-span-2',
     proxyCardStatus: appConfig?.proxyCardStatus || 'col-span-1',
     ruleCardStatus: appConfig?.ruleCardStatus || 'col-span-1',

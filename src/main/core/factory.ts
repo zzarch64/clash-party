@@ -228,6 +228,9 @@ export async function generateProfile(
       profile.tun['route-exclude-address']
     )
     if (routeExcludeAddress) profile.tun['route-exclude-address'] = routeExcludeAddress
+    // TUN creates a virtual adapter and changes routes, which needs elevation.
+    // Subscriptions and overrides cannot turn it back on.
+    profile.tun.enable = false
   }
   // 关闭 DNS 覆写时，如果最终配置没有启用的 DNS 配置，清空 dns-hijack 避免请求被劫持但无法处理
   if (!controlDns && profile.tun && !profile.dns?.enable) {

@@ -71,29 +71,16 @@ import {
   showSubStoreView,
   hideSubStoreView
 } from '../resolve/substoreView'
-import {
-  quitWithoutCore,
-  restartCore,
-  grantTunPermissions,
-  checkAdminPrivileges,
-  restartAsAdmin,
-  checkMihomoCorePermissions,
-  requestTunPermissions,
-  checkHighPrivilegeCore,
-  showTunPermissionDialog,
-  showErrorDialog
-} from '../core/manager'
+import { quitWithoutCore, restartCore } from '../core/manager'
 import { triggerSysProxy } from '../sys/sysproxy'
 import { checkUpdate, downloadAndInstallUpdate } from '../resolve/autoUpdater'
 import {
   getFilePath,
   openFile,
-  openUWPTool,
   readImageFileDataURL,
   readTextFile,
   resetAppConfig,
-  setNativeTheme,
-  setupFirewall
+  setNativeTheme
 } from '../sys/misc'
 import { getRuntimeConfig, getRuntimeConfigStr } from '../core/factory'
 import { setControlDns, takeDnsOverrideAutoDisabledNotice } from '../core/dnsOverrideGuard'
@@ -370,16 +357,6 @@ const asyncHandlers: Record<string, AsyncFn> = {
   quitWithoutCore,
   // System
   triggerSysProxy,
-  grantTunPermissions,
-  checkAdminPrivileges,
-  restartAsAdmin,
-  checkMihomoCorePermissions,
-  requestTunPermissions,
-  checkHighPrivilegeCore,
-  showTunPermissionDialog,
-  showErrorDialog,
-  openUWPTool,
-  setupFirewall,
   copyEnv,
   // Update
   checkUpdate,

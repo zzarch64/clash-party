@@ -188,15 +188,6 @@ interface IpcApi {
   quitWithoutCore: () => Promise<void>
   // System
   triggerSysProxy: (enable: boolean) => Promise<void>
-  grantTunPermissions: () => Promise<void>
-  checkAdminPrivileges: () => Promise<boolean>
-  restartAsAdmin: () => Promise<void>
-  checkMihomoCorePermissions: () => Promise<boolean>
-  checkHighPrivilegeCore: () => Promise<boolean>
-  showTunPermissionDialog: () => Promise<boolean>
-  showErrorDialog: (title: string, message: string) => Promise<void>
-  openUWPTool: () => Promise<void>
-  setupFirewall: () => Promise<void>
   getInterfaces: () => Promise<Record<string, NetworkInterfaceInfo[]>>
   setNativeTheme: (theme: 'system' | 'light' | 'dark') => Promise<void>
   copyEnv: (type: 'bash' | 'cmd' | 'powershell' | 'fish' | 'nushell') => Promise<void>
@@ -392,15 +383,6 @@ export const {
   quitWithoutCore,
   // System
   triggerSysProxy,
-  grantTunPermissions,
-  checkAdminPrivileges,
-  restartAsAdmin,
-  checkMihomoCorePermissions,
-  checkHighPrivilegeCore,
-  showTunPermissionDialog,
-  showErrorDialog,
-  openUWPTool,
-  setupFirewall,
   getInterfaces,
   setNativeTheme,
   copyEnv,

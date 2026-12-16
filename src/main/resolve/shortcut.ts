@@ -1,11 +1,6 @@
 import { app, globalShortcut, ipcMain, Notification } from 'electron'
 import { mainWindow, triggerMainWindow } from '../window'
-import {
-  getAppConfig,
-  getControledMihomoConfig,
-  patchAppConfig,
-  patchControledMihomoConfig
-} from '../config'
+import { getAppConfig, patchAppConfig, patchControledMihomoConfig } from '../config'
 import { triggerSysProxy } from '../sys/sysproxy'
 import { quitWithoutCore } from '../core/manager'
 import i18next from '../../shared/i18n'
@@ -50,31 +45,6 @@ export async function registerShortcut(
             )
           }).show()
           mainWindow?.webContents.send('appConfigUpdated')
-          floatingWindow?.webContents.send('appConfigUpdated')
-        } catch {
-          // ignore
-        } finally {
-          ipcMain.emit('updateTrayMenu')
-          await updateTrayIcon()
-        }
-      })
-    }
-    case 'triggerTunShortcut': {
-      return globalShortcut.register(newShortcut, async () => {
-        const { tun } = await getControledMihomoConfig()
-        const enable = tun?.enable ?? false
-        try {
-          if (!enable) {
-            await patchControledMihomoConfig({ tun: { enable: !enable }, dns: { enable: true } })
-          } else {
-            await patchControledMihomoConfig({ tun: { enable: !enable } })
-          }
-          new Notification({
-            title: i18next.t(
-              !enable ? 'common.notification.tunEnabled' : 'common.notification.tunDisabled'
-            )
-          }).show()
-          mainWindow?.webContents.send('controledMihomoConfigUpdated')
           floatingWindow?.webContents.send('appConfigUpdated')
         } catch {
           // ignore
@@ -146,7 +116,6 @@ export async function initShortcut(): Promise<void> {
     showFloatingWindowShortcut,
     showWindowShortcut,
     triggerSysProxyShortcut,
-    triggerTunShortcut,
     ruleModeShortcut,
     globalModeShortcut,
     directModeShortcut,
@@ -171,13 +140,6 @@ export async function initShortcut(): Promise<void> {
   if (triggerSysProxyShortcut) {
     try {
       await registerShortcut('', triggerSysProxyShortcut, 'triggerSysProxyShortcut')
-    } catch {
-      // ignore
-    }
-  }
-  if (triggerTunShortcut) {
-    try {
-      await registerShortcut('', triggerTunShortcut, 'triggerTunShortcut')
     } catch {
       // ignore
     }

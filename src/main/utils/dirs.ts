@@ -6,6 +6,9 @@ import { app } from 'electron'
 export const homeDir = app.getPath('home')
 
 export function isPortable(): boolean {
+  // Packaged Windows builds always keep data beside the executable. A PORTABLE
+  // marker still opts any other build into the same layout.
+  if (process.platform === 'win32' && app.isPackaged) return true
   return existsSync(path.join(exeDir(), 'PORTABLE'))
 }
 

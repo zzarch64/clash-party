@@ -137,7 +137,7 @@ jobs:
             7z a $_.FullName PORTABLE
           }
       - name: Generate checksums
-        run: pnpm checksum setup.exe portable.7z
+        run: pnpm checksum portable.7z
       - name: Copy Legacy Artifacts
         run: pnpm copy-legacy
       - name: Upload Artifacts
@@ -147,7 +147,6 @@ jobs:
           name: Windows ${{ matrix.arch }}
           path: |
             dist/*.sha256
-            dist/*setup.exe
             dist/*portable.7z
           if-no-files-found: error
       - name: Publish Release
@@ -156,7 +155,6 @@ jobs:
         with:
           files: |
             dist/*.sha256
-            dist/*setup.exe
             dist/*portable.7z
           token: ${{ secrets.GITHUB_TOKEN }}
       - name: Publish Dev Release
@@ -166,7 +164,6 @@ jobs:
           tag_name: dev
           files: |
             dist/*.sha256
-            dist/*setup.exe
             dist/*portable.7z
           prerelease: true
           draft: false
@@ -226,7 +223,7 @@ jobs:
             7z a $_.FullName PORTABLE
           }
       - name: Generate checksums
-        run: pnpm checksum setup.exe portable.7z
+        run: pnpm checksum portable.7z
       - name: Copy Legacy Artifacts
         run: pnpm copy-legacy
       - name: Upload Artifacts
@@ -236,7 +233,6 @@ jobs:
           name: Win7 ${{ matrix.arch }}
           path: |
             dist/*.sha256
-            dist/*setup.exe
             dist/*portable.7z
           if-no-files-found: error
       - name: Publish Release
@@ -245,7 +241,6 @@ jobs:
         with:
           files: |
             dist/*.sha256
-            dist/*setup.exe
             dist/*portable.7z
           token: ${{ secrets.GITHUB_TOKEN }}
       - name: Publish Dev Release
@@ -255,7 +250,6 @@ jobs:
           tag_name: dev
           files: |
             dist/*.sha256
-            dist/*setup.exe
             dist/*portable.7z
           prerelease: true
           draft: false

@@ -76,6 +76,7 @@ describe('TUN route-exclude-address', () => {
 
     const tun = await generatedTun()
 
+    expect(tun.enable).toBe(false)
     expect(tun['route-exclude-address']).toEqual(['100.64.0.0/10', 'fd7a:115c:a1e0::/48'])
     expect(tun['exclude-interface']).toEqual(['Tailscale'])
   })

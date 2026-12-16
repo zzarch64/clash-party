@@ -31,20 +31,16 @@ fileAssociations:
     mimeType: 'application/x-clash-party-plugin'
     role: 'Viewer'
 win:
+  requestedExecutionLevel: asInvoker
   files:
     - 'resources/*.ico'
     - '!node_modules/file-icon{,/**}'
+  extraFiles:
+    - from: build/PORTABLE
+      to: PORTABLE
   target:
-    - nsis
     - 7z
   artifactName: clash-party-windows-${version}-${arch}-portable.${ext}
-nsis:
-  artifactName: clash-party-windows-${version}-${arch}-setup.${ext}
-  uninstallDisplayName: ${productName}
-  allowToChangeInstallationDirectory: true
-  oneClick: false
-  perMachine: true
-  createDesktopShortcut: always
 mac:
   asarUnpack:
     - 'node_modules/file-icon/file-icon'
