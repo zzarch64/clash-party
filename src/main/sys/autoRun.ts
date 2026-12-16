@@ -13,7 +13,7 @@ const appName = 'noahs-ark'
 const legacyRunnerName = 'mihomo-party-run.exe'
 // 1.x 通过 AppleScript 往 System Events 写登录项，这些旧条目不受 Service Management 管理，
 // 升级后必须单独清理，否则会与新登录项同时生效导致开机启动两次。
-const darwinLegacyLoginItemNames = ["Noah's Ark", 'Clash Party', 'Mihomo Party']
+const darwinLegacyLoginItemNames = ["Noah's Ark"]
 
 // 旧登录项清理属于尽力而为：条目不存在、或系统未授予自动化权限时都直接忽略。
 async function removeDarwinLegacyLoginItems(): Promise<void> {
