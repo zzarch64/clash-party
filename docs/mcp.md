@@ -14,10 +14,10 @@
 
 在「设置 → MCP → 一键导入 Agent」选择客户端。导入前会先保存当前端口和 Token；必须已启用 MCP。
 
-| 客户端      | 导入方式                                                                                                                                     |
-| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| Cursor      | 调用原生 `cursor://…/mcp/install` 协议，在 Cursor 确认安装                                                                                   |
-| VS Code     | 调用原生 `vscode:mcp/install` 协议，在 VS Code 确认安装                                                                                      |
+| 客户端      | 导入方式                                                                                                                                   |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Cursor      | 调用原生 `cursor://…/mcp/install` 协议，在 Cursor 确认安装                                                                                 |
+| VS Code     | 调用原生 `vscode:mcp/install` 协议，在 VS Code 确认安装                                                                                    |
 | Claude Code | 本机确认后，在 `~/.claude.json` 的 `mcpServers.noahs-ark` 添加或替换 HTTP 服务；设置了 `CLAUDE_CONFIG_DIR` 时使用该目录下的 `.claude.json` |
 | Codex       | 本机确认后，在 `~/.codex/config.toml` 的 `mcp_servers.noahs-ark` 添加或替换 HTTP 服务；设置了 `CODEX_HOME` 时使用该目录下的 `config.toml`  |
 
