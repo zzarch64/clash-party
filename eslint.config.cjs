@@ -6,7 +6,15 @@ const { configs } = require('@electron-toolkit/eslint-config-ts')
 
 module.exports = [
   {
-    ignores: ['**/node_modules/**', '**/dist/**', '**/out/**', '**/extra/**', '**/src/native/**']
+    ignores: [
+      '**/node_modules/**',
+      '**/dist/**',
+      '**/out/**',
+      '**/extra/**',
+      '**/src/native/**',
+      '**/src-tauri/target/**',
+      '**/src-tauri/gen/**'
+    ]
   },
 
   js.configs.recommended,
@@ -68,6 +76,27 @@ module.exports = [
       '@typescript-eslint/explicit-function-return-type': 'off',
       '@typescript-eslint/no-explicit-any': 'warn',
       '@typescript-eslint/no-non-null-assertion': 'warn'
+    }
+  },
+
+  {
+    files: ['src/renderer/public/**/*.js'],
+    rules: {
+      '@typescript-eslint/explicit-function-return-type': 'off'
+    },
+    languageOptions: {
+      globals: {
+        URLSearchParams: 'readonly',
+        WebSocket: 'readonly',
+        console: 'readonly',
+        document: 'readonly',
+        getComputedStyle: 'readonly',
+        location: 'readonly',
+        navigator: 'readonly',
+        setTimeout: 'readonly',
+        window: 'readonly',
+        MutationObserver: 'readonly'
+      }
     }
   },
 

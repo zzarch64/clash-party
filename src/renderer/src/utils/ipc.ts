@@ -1,4 +1,4 @@
-import { TitleBarOverlayOptions } from 'electron'
+import type { TitleBarOverlayOptions } from 'electron'
 import type { McpAgent, McpAgentImportResult } from '../../../shared/mcp-agents'
 import type {
   TrafficUsageAggregate,

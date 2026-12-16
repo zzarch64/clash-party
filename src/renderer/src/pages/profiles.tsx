@@ -299,8 +299,8 @@ const Profiles: React.FC = () => {
         const name = file?.name.toLowerCase() ?? ''
         if (name.endsWith('.yml') || name.endsWith('.yaml')) {
           try {
-            const path = window.api.webUtils.getPathForFile(file)
-            const content = await readTextFile(path)
+            const diskPath = window.api.webUtils.getPathForFile(file)
+            const content = diskPath ? await readTextFile(diskPath) : await file.text()
             await addProfileItemRef.current({
               name: file.name,
               type: 'local',

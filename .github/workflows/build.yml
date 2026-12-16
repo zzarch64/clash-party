@@ -97,8 +97,6 @@ jobs:
       matrix:
         arch:
           - x64
-          - ia32
-          - arm64
     runs-on: windows-latest
     steps:
       - name: Checkout
@@ -110,10 +108,13 @@ jobs:
         with:
           node-version: 22
           cache: 'pnpm'
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
       - name: Install Dependencies
         env:
           npm_config_arch: ${{ matrix.arch }}
           npm_config_target_arch: ${{ matrix.arch }}
+          ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
         run: pnpm install
       - name: Update Version for Dev Build
         if: github.event_name == 'workflow_dispatch'
@@ -129,7 +130,7 @@ jobs:
         env:
           npm_config_arch: ${{ matrix.arch }}
           npm_config_target_arch: ${{ matrix.arch }}
-        run: pnpm build:win --${{ matrix.arch }}
+        run: pnpm build:win
       - name: Add Portable Flag
         run: |
           New-Item -Path "PORTABLE" -ItemType File
@@ -215,7 +216,7 @@ jobs:
           npm_config_arch: ${{ matrix.arch }}
           npm_config_target_arch: ${{ matrix.arch }}
           LEGACY_BUILD: 'true'
-        run: pnpm build:win --${{ matrix.arch }}
+        run: pnpm build:electron:win --${{ matrix.arch }}
       - name: Add Portable Flag
         run: |
           New-Item -Path "PORTABLE" -ItemType File
