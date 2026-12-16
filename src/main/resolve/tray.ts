@@ -34,12 +34,7 @@ import {
 import { mainWindow, showMainWindow, triggerMainWindow } from '../window'
 import { dataDir, logDir, mihomoCoreDir, mihomoWorkDir } from '../utils/dirs'
 import { triggerSysProxy } from '../sys/sysproxy'
-import {
-  quitWithoutCore,
-  checkMihomoCorePermissions,
-  requestTunPermissions,
-  restartAsAdmin
-} from '../core/manager'
+import { quitWithoutCore } from '../core/manager'
 import { trayLogger } from '../utils/logger'
 import { writeClipboardText } from '../utils/clipboard'
 import { mapWithConcurrency } from '../utils/concurrency'
@@ -88,7 +83,7 @@ export const buildContextMenu = async (): Promise<Menu> => {
     t('tray.showFloatingWindow')
   )
 
-  const { mode, tun } = await getControledMihomoConfig()
+  const { mode } = await getControledMihomoConfig()
   const {
     sysProxy,
     envType = process.platform === 'win32' ? ['powershell'] : ['bash'],
@@ -100,7 +95,6 @@ export const buildContextMenu = async (): Promise<Menu> => {
     triggerSysProxyShortcut = '',
     showFloatingWindowShortcut = '',
     showWindowShortcut = '',
-    triggerTunShortcut = '',
     ruleModeShortcut = '',
     globalModeShortcut = '',
     directModeShortcut = '',
@@ -263,62 +257,6 @@ export const buildContextMenu = async (): Promise<Menu> => {
           await patchAppConfig({ sysProxy: { enable } })
           mainWindow?.webContents.send('appConfigUpdated')
           floatingWindow?.webContents.send('appConfigUpdated')
-        } catch {
-          // ignore
-        } finally {
-          ipcMain.emit('updateTrayMenu')
-          await updateTrayIcon()
-        }
-      }
-    },
-    {
-      type: 'checkbox',
-      label: t('tray.tun'),
-      accelerator: triggerTunShortcut,
-      checked: tun?.enable ?? false,
-      click: async (item): Promise<void> => {
-        const enable = item.checked
-        try {
-          if (enable) {
-            // 检查权限
-            try {
-              const hasPermissions = await checkMihomoCorePermissions()
-
-              if (!hasPermissions) {
-                if (process.platform === 'win32') {
-                  try {
-                    await restartAsAdmin()
-                    return
-                  } catch (error) {
-                    await trayLogger.error('Failed to restart as admin from tray', error)
-                    item.checked = false
-                    ipcMain.emit('updateTrayMenu')
-                    return
-                  }
-                } else {
-                  try {
-                    await requestTunPermissions()
-                  } catch (error) {
-                    await trayLogger.error('Failed to grant TUN permissions from tray', error)
-                    item.checked = false
-                    ipcMain.emit('updateTrayMenu')
-                    return
-                  }
-                }
-              }
-            } catch (error) {
-              await trayLogger.warn('Permission check failed in tray', error)
-              item.checked = false
-              ipcMain.emit('updateTrayMenu')
-              return
-            }
-
-            await patchControledMihomoConfig({ tun: { enable }, dns: { enable: true } })
-          } else {
-            await patchControledMihomoConfig({ tun: { enable } })
-          }
-          mainWindow?.webContents.send('controledMihomoConfigUpdated')
-          floatingWindow?.webContents.send('controledMihomoConfigUpdated')
         } catch {
           // ignore
         } finally {
@@ -714,7 +652,7 @@ function createMacIconImage(iconPath: string): Electron.NativeImage | null {
 
   let tempDir = ''
   try {
-    tempDir = mkdtempSync(join(tmpdir(), 'clash-party-tray-icon-'))
+    tempDir = mkdtempSync(join(tmpdir(), 'noahs-ark-tray-icon-'))
     const pngPath = join(tempDir, 'icon.png')
     execFileSync('sips', ['-s', 'format', 'png', iconPath, '--out', pngPath], {
       stdio: 'ignore',
@@ -831,7 +769,7 @@ async function updateTrayToolTip(
     status.push(t('tray.tooltip.customIcon'))
   }
 
-  tray.setToolTip(['Clash Party', ...status].join('\n'))
+  tray.setToolTip(["Noah's Ark", ...status].join('\n'))
 }
 
 function setTrayImage(iconPath: string): void {

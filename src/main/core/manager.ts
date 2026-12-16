@@ -54,8 +54,7 @@ import { syncControlDnsAfterApply, type DnsOverrideGuardResult } from './dnsOver
 import { syncSmartModelToTestDir } from './smartModel'
 import {
   checkAdminRestartForTun as checkAdminRestartForTunWithRestart,
-  getSessionAdminStatus,
-  setStopCoreBeforeAdminRestart
+  getSessionAdminStatus
 } from './permissions'
 import {
   cleanupSocketFile,
@@ -339,7 +338,7 @@ function hookTouchCommand(file: string): string {
 
 function coreHookDir(): string {
   if (process.platform === 'win32' && process.env.ProgramData) {
-    return path.join(process.env.ProgramData, 'mihomo-party', 'core-hooks')
+    return path.join(process.env.ProgramData, 'noahs-ark', 'core-hooks')
   }
 
   return path.join(dataDir(), 'core-hooks')
@@ -516,13 +515,13 @@ export const getMihomoIpcPath = (): string => {
     const processId = process.pid
 
     return isAdmin
-      ? `\\\\.\\pipe\\MihomoParty\\mihomo-admin-${sessionId}-${processId}`
-      : `\\\\.\\pipe\\MihomoParty\\mihomo-user-${sessionId}-${processId}`
+      ? `\\\\.\\pipe\\NoahsArk\\mihomo-admin-${sessionId}-${processId}`
+      : `\\\\.\\pipe\\NoahsArk\\mihomo-user-${sessionId}-${processId}`
   }
 
   const uid = process.getuid?.() || 'unknown'
   const processId = process.pid
-  return `/tmp/mihomo-party-${uid}-${processId}.sock`
+  return `/tmp/noahs-ark-${uid}-${processId}.sock`
 }
 
 // 核心配置接口
@@ -1197,8 +1196,6 @@ export async function stopCoreForExit(): Promise<void> {
     ensureCoreProcessExited(stoppedChild).then(() => stopCoreProcessWatchdog(stoppedChild?.pid))
   ])
 }
-
-setStopCoreBeforeAdminRestart(stopCore)
 
 async function ensureCoreProcessExited(proc: ChildProcess | null): Promise<void> {
   if (!proc) return

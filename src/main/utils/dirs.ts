@@ -6,6 +6,9 @@ import { app } from 'electron'
 export const homeDir = app.getPath('home')
 
 export function isPortable(): boolean {
+  // Packaged Windows builds always keep data beside the executable. A PORTABLE
+  // marker still opts any other build into the same layout.
+  if (process.platform === 'win32' && app.isPackaged) return true
   return existsSync(path.join(exeDir(), 'PORTABLE'))
 }
 
@@ -13,13 +16,13 @@ function portableDataDir(): string {
   return path.join(exeDir(), 'data')
 }
 
-// 本地 Electron.app 使用独立的应用名和数据目录，避免开发时访问正式版的
-// `mihomo-party Safe Storage` Keychain item 或修改正式配置。已打包的 dev 预发行版
-// 仍与正式版共享身份和数据，保持原有滚动升级路径。
+// Unpackaged local builds use a separate name and data directory so they do not
+// touch the installed app's keychain item or config. Packaged dev builds keep
+// the same identity as stable builds.
 export function configureAppPaths(): void {
   if (!app.isPackaged) {
-    app.setName('mihomo-party-dev')
-    app.setPath('userData', path.join(app.getPath('appData'), 'mihomo-party-dev'))
+    app.setName('noahs-ark-dev')
+    app.setPath('userData', path.join(app.getPath('appData'), 'noahs-ark-dev'))
   }
 
   // portable 模式始终拥有最高优先级。
@@ -225,7 +228,7 @@ export function logPath(): string {
   const year = date.getFullYear()
   const month = String(date.getMonth() + 1).padStart(2, '0')
   const day = String(date.getDate()).padStart(2, '0')
-  const name = `clash-party-${year}-${month}-${day}`
+  const name = `noahs-ark-${year}-${month}-${day}`
   return path.join(logDir(), `${name}.log`)
 }
 

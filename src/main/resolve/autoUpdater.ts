@@ -9,17 +9,15 @@ import { app, shell } from 'electron'
 import i18next from 'i18next'
 import { mainWindow } from '../window'
 import { appLogger } from '../utils/logger'
-import { dataDir, exeDir, exePath, isPortable, resourcesFilesDir } from '../utils/dirs'
+import { dataDir, exeDir, exePath, resourcesFilesDir } from '../utils/dirs'
 import { getAppConfig, getControledMihomoConfig } from '../config'
 import { DEFAULT_MIHOMO_PORTS } from '../../shared/appConfig'
-import { checkAdminPrivileges } from '../core/manager'
 import { parse } from '../utils/yaml'
 import * as chromeRequest from '../utils/chromeRequest'
 
 const GITHUB_PROXIES = [
   'https://gh-proxy.org',
   'https://ghfast.top',
-  'https://down.clashparty.org',
   'https://download.mihomo.party'
 ]
 
@@ -152,16 +150,13 @@ async function installUpdate(version: string): Promise<void> {
     await Promise.all([getControledMihomoConfig(), getAppConfig()])
   const githubBase = `https://github.com/mihomo-party-org/mihomo-party/releases/download/v${version}/`
   const fileMap = {
-    'win32-x64': `clash-party-windows-${version}-x64-setup.exe`,
-    'win32-ia32': `clash-party-windows-${version}-ia32-setup.exe`,
-    'win32-arm64': `clash-party-windows-${version}-arm64-setup.exe`,
-    'darwin-x64': `clash-party-macos-${version}-x64.pkg`,
-    'darwin-arm64': `clash-party-macos-${version}-arm64.pkg`
+    'win32-x64': `noahs-ark-windows-${version}-x64-portable.7z`,
+    'win32-ia32': `noahs-ark-windows-${version}-ia32-portable.7z`,
+    'win32-arm64': `noahs-ark-windows-${version}-arm64-portable.7z`,
+    'darwin-x64': `noahs-ark-macos-${version}-x64.pkg`,
+    'darwin-arm64': `noahs-ark-macos-${version}-arm64.pkg`
   }
   let file = fileMap[`${process.platform}-${process.arch}`]
-  if (isPortable()) {
-    file = file.replace('-setup.exe', '-portable.7z')
-  }
   if (!file) {
     throw new Error(i18next.t('common.error.autoUpdateNotSupported'))
   }
@@ -217,53 +212,6 @@ async function installUpdate(version: string): Promise<void> {
         throw new Error(`File integrity check failed: expected ${expectedHash}, got ${actualHash}`)
       }
       await writeFile(path.join(dataDir(), file), fileBuffer)
-    }
-    if (file.endsWith('.exe')) {
-      try {
-        const installerPath = path.join(dataDir(), file)
-        const installerArgs = ['/S', '--updated', '--force-run']
-        const isAdmin = await checkAdminPrivileges()
-
-        if (isAdmin) {
-          await appLogger.info('Running installer with existing admin privileges')
-          spawn(installerPath, installerArgs, {
-            detached: true,
-            stdio: 'ignore'
-          }).unref()
-        } else {
-          // 提升权限安装
-          const escapedPath = installerPath.replace(/'/g, "''")
-          const argsString = installerArgs.map((arg) => arg.replace(/'/g, "''")).join("', '")
-
-          const command = `powershell -NoProfile -Command "Start-Process -FilePath '${escapedPath}' -ArgumentList '${argsString}' -Verb RunAs -WindowStyle Hidden"`
-
-          await appLogger.info('Starting installer with elevated privileges')
-
-          const execPromise = promisify(exec)
-          await execPromise(command, { windowsHide: true })
-
-          await appLogger.info('Installer started successfully with elevation')
-        }
-        app.quit()
-      } catch (installerError) {
-        await appLogger.error('Failed to start installer, trying fallback', installerError)
-
-        // Fallback: 尝试使用 shell.openPath 打开安装包
-        try {
-          const openError = await shell.openPath(path.join(dataDir(), file))
-          if (openError) throw new Error(openError)
-          await appLogger.info('Opened installer with shell.openPath as fallback')
-        } catch (fallbackError) {
-          await appLogger.error('Fallback method also failed', fallbackError)
-          const installerErrorMessage =
-            installerError instanceof Error ? installerError.message : String(installerError)
-          const fallbackErrorMessage =
-            fallbackError instanceof Error ? fallbackError.message : String(fallbackError)
-          throw new Error(
-            `Failed to execute installer: ${installerErrorMessage}. Fallback also failed: ${fallbackErrorMessage}`
-          )
-        }
-      }
     }
     if (file.endsWith('.7z')) {
       await copyFile(path.join(resourcesFilesDir(), '7za.exe'), path.join(dataDir(), '7za.exe'))

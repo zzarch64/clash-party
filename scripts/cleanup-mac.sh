@@ -1,7 +1,7 @@
 #!/bin/bash
 
-echo "=== Clash Party Cleanup Tool ==="
-echo "This script will remove all Clash Party related files and services."
+echo "=== Noah's Ark Cleanup Tool ==="
+echo "This script will remove all Noah's Ark related files and services."
 read -p "Are you sure you want to continue? (y/N) " -n 1 -r
 echo
 if [[ ! $REPLY =~ ^[Yy]$ ]]; then
@@ -17,7 +17,7 @@ sudo launchctl unload /Library/LaunchDaemons/party.mihomo.helper.plist 2>/dev/nu
 echo "Removing files..."
 sudo rm -f /Library/LaunchDaemons/party.mihomo.helper.plist
 sudo rm -f /Library/PrivilegedHelperTools/party.mihomo.helper
-sudo rm -rf "/Applications/Clash Party.app"
+sudo rm -rf "/Applications/Noah's Ark.app"
 sudo rm -rf "/Applications/Clash\\ Party.app"
 sudo rm -rf ~/Library/Application\ Support/mihomo-party
 sudo rm -rf ~/Library/Caches/mihomo-party

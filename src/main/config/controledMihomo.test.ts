@@ -56,54 +56,32 @@ afterEach(() => {
   rmSync(testDir, { recursive: true, force: true })
 })
 
-describe('system DNS follows the TUN switch (#2249)', () => {
-  it('sets the public DNS when TUN is switched on and restores it when switched off', async () => {
-    const { patchControledMihomoConfig } = await loadConfig(false)
+describe('TUN cannot be enabled', () => {
+  it('ignores a request to enable TUN and does not change system DNS', async () => {
+    const { patchControledMihomoConfig, getControledMihomoConfig } = await loadConfig(false)
 
     await patchControledMihomoConfig({ tun: { enable: true }, dns: { enable: true } })
-    await vi.waitFor(() => expect(mocks.setPublicDNS).toHaveBeenCalledOnce())
-    expect(mocks.recoverDNS).not.toHaveBeenCalled()
-
-    await patchControledMihomoConfig({ tun: { enable: false } })
-    await vi.waitFor(() => expect(mocks.recoverDNS).toHaveBeenCalledOnce())
-    expect(mocks.setPublicDNS).toHaveBeenCalledOnce()
-  })
-
-  it('leaves the system DNS alone when the TUN state does not change', async () => {
-    const { patchControledMihomoConfig } = await loadConfig(true)
-
-    await patchControledMihomoConfig({ tun: { enable: true }, dns: { enable: true } })
-    await patchControledMihomoConfig({ 'log-level': 'debug' })
     await new Promise((resolve) => setTimeout(resolve, 20))
 
+    expect((await getControledMihomoConfig()).tun?.enable).toBe(false)
     expect(mocks.setPublicDNS).not.toHaveBeenCalled()
     expect(mocks.recoverDNS).not.toHaveBeenCalled()
   })
 
-  it('does not set the public DNS when "auto set system DNS" is off, but still restores it', async () => {
-    mocks.appConfig = { autoSetDNS: false }
-    const { patchControledMihomoConfig } = await loadConfig(false)
+  it('turns a saved TUN config off and restores system DNS', async () => {
+    const { patchControledMihomoConfig, getControledMihomoConfig } = await loadConfig(true)
 
-    await patchControledMihomoConfig({ tun: { enable: true } })
-    await patchControledMihomoConfig({ tun: { enable: false } })
+    await patchControledMihomoConfig({ 'log-level': 'debug' })
     await vi.waitFor(() => expect(mocks.recoverDNS).toHaveBeenCalledOnce())
+
     expect(mocks.setPublicDNS).not.toHaveBeenCalled()
+    expect((await getControledMihomoConfig()).tun?.enable).toBe(false)
   })
 
-  it('a failed DNS change does not fail the switch and later changes still run in order', async () => {
-    const { patchControledMihomoConfig } = await loadConfig(false)
-    const order: string[] = []
-    mocks.setPublicDNS.mockImplementationOnce(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 20))
-      order.push('set')
-      throw new Error('helper unavailable')
-    })
-    mocks.recoverDNS.mockImplementationOnce(async () => {
-      order.push('recover')
-    })
+  it('still saves the config when restoring system DNS fails', async () => {
+    const { patchControledMihomoConfig } = await loadConfig(true)
+    mocks.recoverDNS.mockRejectedValueOnce(new Error('helper unavailable'))
 
-    await expect(patchControledMihomoConfig({ tun: { enable: true } })).resolves.toBeUndefined()
-    await patchControledMihomoConfig({ tun: { enable: false } })
-    await vi.waitFor(() => expect(order).toEqual(['set', 'recover']))
+    await expect(patchControledMihomoConfig({ 'log-level': 'info' })).resolves.toBeUndefined()
   })
 })

@@ -4,7 +4,6 @@ export const SIDER_CARD_KEYS: SiderCardKey[] = DEFAULT_SIDER_ORDER
 
 export const SIDER_CARD_ROUTES: Record<SiderCardKey, string> = {
   sysproxy: '/sysproxy',
-  tun: '/tun',
   profile: '/profiles',
   proxy: '/proxies',
   rule: '/rules',

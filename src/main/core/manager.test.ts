@@ -121,7 +121,6 @@ vi.mock('./factory', () => ({ generateProfile: h.generateProfile }))
 vi.mock('./dnsOverrideGuard', () => ({ syncControlDnsAfterApply: h.syncControlDnsAfterApply }))
 vi.mock('./smartModel', () => ({ syncSmartModelToTestDir: vi.fn() }))
 vi.mock('./permissions', () => ({
-  setStopCoreBeforeAdminRestart: vi.fn(),
   checkAdminRestartForTun: vi.fn(),
   getSessionAdminStatus: () => false
 }))

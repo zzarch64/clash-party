@@ -146,6 +146,12 @@ export async function patchControledMihomoConfig(patch: Partial<IMihomoConfig>):
       nextConfig.sniffer = cloneDefaultControledMihomoConfig().sniffer
     }
 
+    const patchTouchedTun = nextPatch.tun !== undefined
+    if (nextConfig.tun) nextConfig.tun.enable = false
+    if (patchTouchedTun || wasTunEnabled) {
+      nextPatch.tun = { ...(nextPatch.tun ?? {}), enable: false }
+    }
+
     await generateProfile(nextConfig)
     await atomicWriteFile(controledMihomoConfigPath(), stringify(nextConfig), { encoding: 'utf8' })
     controledMihomoConfig = nextConfig

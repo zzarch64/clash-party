@@ -10,7 +10,7 @@ vi.mock('child_process', () => ({
 }))
 
 vi.mock('../utils/dirs', () => ({
-  mihomoCoreDir: () => 'C:\\Program Files\\Clash Party\\resources\\sidecar'
+  mihomoCoreDir: () => 'C:\\Program Files\\NoahsArk\\resources\\sidecar'
 }))
 
 vi.mock('../utils/logger', () => ({
@@ -64,9 +64,9 @@ describe('cleanupWindowsNamedPipes', () => {
 
   it('only terminates bundled core executables', async () => {
     mockExecFile([
-      { Id: 1002, Path: 'C:\\Program Files\\Clash Party\\resources\\sidecar\\mihomo.exe' },
+      { Id: 1002, Path: 'C:\\Program Files\\NoahsArk\\resources\\sidecar\\mihomo.exe' },
       { Id: 1003, Path: 'D:\\tools\\mihomo\\mihomo.exe' },
-      { Id: 1004, Path: 'c:\\program files\\clash party\\resources\\sidecar\\MIHOMO-SMART.EXE' },
+      { Id: 1004, Path: 'c:\\program files\\NoahsArk\\resources\\sidecar\\MIHOMO-SMART.EXE' },
       { Id: 1006, Path: null }
     ])
 
@@ -80,7 +80,7 @@ describe('cleanupWindowsNamedPipes', () => {
   it("leaves cores in other signed-in users' sessions alone", async () => {
     // Session 1 is this app's session, session 2 belongs to another signed-in user.
     const stdout = [
-      `"Clash Party.exe","${process.pid}","Console","1","90,000 K"`,
+      `"Noah's Ark.exe","${process.pid}","Console","1","90,000 K"`,
       '"mihomo.exe","2001","Console","1","20,000 K"',
       '"mihomo.exe","2002","RDP-Tcp#0","2","20,000 K"',
       '"mihomo.exe","2003","","3","20,000 K"',

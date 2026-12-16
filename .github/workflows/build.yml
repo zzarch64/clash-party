@@ -137,7 +137,7 @@ jobs:
             7z a $_.FullName PORTABLE
           }
       - name: Generate checksums
-        run: pnpm checksum setup.exe portable.7z
+        run: pnpm checksum portable.7z
       - name: Copy Legacy Artifacts
         run: pnpm copy-legacy
       - name: Upload Artifacts
@@ -147,7 +147,6 @@ jobs:
           name: Windows ${{ matrix.arch }}
           path: |
             dist/*.sha256
-            dist/*setup.exe
             dist/*portable.7z
           if-no-files-found: error
       - name: Publish Release
@@ -156,7 +155,6 @@ jobs:
         with:
           files: |
             dist/*.sha256
-            dist/*setup.exe
             dist/*portable.7z
           token: ${{ secrets.GITHUB_TOKEN }}
       - name: Publish Dev Release
@@ -166,7 +164,6 @@ jobs:
           tag_name: dev
           files: |
             dist/*.sha256
-            dist/*setup.exe
             dist/*portable.7z
           prerelease: true
           draft: false
@@ -226,7 +223,7 @@ jobs:
             7z a $_.FullName PORTABLE
           }
       - name: Generate checksums
-        run: pnpm checksum setup.exe portable.7z
+        run: pnpm checksum portable.7z
       - name: Copy Legacy Artifacts
         run: pnpm copy-legacy
       - name: Upload Artifacts
@@ -236,7 +233,6 @@ jobs:
           name: Win7 ${{ matrix.arch }}
           path: |
             dist/*.sha256
-            dist/*setup.exe
             dist/*portable.7z
           if-no-files-found: error
       - name: Publish Release
@@ -245,7 +241,6 @@ jobs:
         with:
           files: |
             dist/*.sha256
-            dist/*setup.exe
             dist/*portable.7z
           token: ${{ secrets.GITHUB_TOKEN }}
       - name: Publish Dev Release
@@ -255,7 +250,6 @@ jobs:
           tag_name: dev
           files: |
             dist/*.sha256
-            dist/*setup.exe
             dist/*portable.7z
           prerelease: true
           draft: false
@@ -287,7 +281,7 @@ jobs:
           npm_config_target_arch: ${{ matrix.arch }}
         run: |
           pnpm install
-          sed -i "s/productName: Clash Party/productName: clash-party/" electron-builder.yml
+          sed -i 's/productName: "Noah'\''s Ark"/productName: noahs-ark/' electron-builder.yml
       - name: Install Build Tools
         run: |
           sudo apt-get update
@@ -705,8 +699,8 @@ jobs:
       - name: Update Checksums
         if: matrix.pkgname == 'mihomo-party-bin' || matrix.pkgname == 'mihomo-party-electron-bin'
         run: |
-          wget https://github.com/${{ github.repository }}/releases/download/$(echo ${{ github.ref }} | tr -d 'refs/tags/')/clash-party-linux-$(echo ${{ github.ref }} | tr -d 'refs/tags/v')-amd64.deb -O amd64.deb
-          wget https://github.com/${{ github.repository }}/releases/download/$(echo ${{ github.ref }} | tr -d 'refs/tags/')/clash-party-linux-$(echo ${{ github.ref }} | tr -d 'refs/tags/v')-arm64.deb -O arm64.deb
+          wget https://github.com/${{ github.repository }}/releases/download/$(echo ${{ github.ref }} | tr -d 'refs/tags/')/noahs-ark-linux-$(echo ${{ github.ref }} | tr -d 'refs/tags/v')-amd64.deb -O amd64.deb
+          wget https://github.com/${{ github.repository }}/releases/download/$(echo ${{ github.ref }} | tr -d 'refs/tags/')/noahs-ark-linux-$(echo ${{ github.ref }} | tr -d 'refs/tags/v')-arm64.deb -O arm64.deb
           sed -i "s/sha256sums_x86_64=.*/sha256sums_x86_64=(\"$(sha256sum ./amd64.deb | awk '{print $1}')\")/" aur/mihomo-party-bin/PKGBUILD
           sed -i "s/sha256sums_aarch64=.*/sha256sums_aarch64=(\"$(sha256sum ./arm64.deb | awk '{print $1}')\")/" aur/mihomo-party-bin/PKGBUILD
           sed -i "s/sha256sums_x86_64=.*/sha256sums_x86_64=(\"$(sha256sum ./amd64.deb | awk '{print $1}')\")/" aur/mihomo-party-electron-bin/PKGBUILD
@@ -759,5 +753,5 @@ jobs:
           identifier: Mihomo-Party.Mihomo-Party
           version: ${{env.VERSION}}
           release-tag: v${{env.VERSION}}
-          installers-regex: 'clash-party-windows-.*setup\.exe$'
+          installers-regex: 'noahs-ark-windows-.*portable\.7z$'
           token: ${{ secrets.POMPURIN404_TOKEN }}

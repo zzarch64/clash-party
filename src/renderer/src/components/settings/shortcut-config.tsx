@@ -48,7 +48,6 @@ const ShortcutConfig: React.FC = () => {
     showWindowShortcut = '',
     showFloatingWindowShortcut = '',
     triggerSysProxyShortcut = '',
-    triggerTunShortcut = '',
     ruleModeShortcut = '',
     globalModeShortcut = '',
     directModeShortcut = '',
@@ -83,15 +82,6 @@ const ShortcutConfig: React.FC = () => {
             value={triggerSysProxyShortcut}
             patchAppConfig={patchAppConfig}
             action="triggerSysProxyShortcut"
-          />
-        </div>
-      </SettingItem>
-      <SettingItem title={t('shortcuts.toggleTun')} divider>
-        <div className="flex justify-end w-[60%]">
-          <ShortcutInput
-            value={triggerTunShortcut}
-            patchAppConfig={patchAppConfig}
-            action="triggerTunShortcut"
           />
         </div>
       </SettingItem>

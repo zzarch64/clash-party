@@ -51,11 +51,10 @@ const macTrayIconPattern = /\.(ico|icns)$/i
 const GITHUB_PROXY_BUILTINS = [
   'https://gh-proxy.org',
   'https://ghfast.top',
-  'https://down.clashparty.org',
   'https://download.mihomo.party'
 ]
 type TrayIconCropTarget = 'custom' | keyof ICustomTrayIcons
-const customTrayIconStateKeys: (keyof ICustomTrayIcons)[] = ['off', 'sysProxy', 'tun']
+const customTrayIconStateKeys: (keyof ICustomTrayIcons)[] = ['off', 'sysProxy']
 
 const GeneralConfig: React.FC = () => {
   const { t, i18n } = useTranslation()
@@ -294,15 +293,6 @@ const GeneralConfig: React.FC = () => {
             isSelected={enable}
             onValueChange={async (v) => {
               try {
-                // 检查管理员权限
-                const hasAdminPrivileges =
-                  await window.electron.ipcRenderer.invoke('checkAdminPrivileges')
-
-                if (!hasAdminPrivileges) {
-                  const notification = new Notification(t('settings.autoStart.permissions'))
-                  notification.close()
-                }
-
                 if (v) {
                   await enableAutoRun()
                 } else {
@@ -369,7 +359,6 @@ const GeneralConfig: React.FC = () => {
             <SelectItem key="custom">{t('settings.githubProxy.custom')}</SelectItem>
             <SelectItem key="https://gh-proxy.org">gh-proxy.org</SelectItem>
             <SelectItem key="https://ghfast.top">ghfast.top</SelectItem>
-            <SelectItem key="https://down.clashparty.org">down.clashparty.org</SelectItem>
             <SelectItem key="https://download.mihomo.party">download.mihomo.party</SelectItem>
           </Select>
         </SettingItem>

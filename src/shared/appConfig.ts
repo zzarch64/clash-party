@@ -24,7 +24,6 @@ export function normalizeYamlMaxAliasCount(value: unknown): number {
 
 export const DEFAULT_SIDER_ORDER: SiderCardKey[] = [
   'sysproxy',
-  'tun',
   'profile',
   'proxy',
   'rule',

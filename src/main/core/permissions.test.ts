@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 
-const CORE_DIR = '/Applications/Clash Party.app/Contents/Resources/sidecar'
+const CORE_DIR = '/Applications/NoahsArk.app/Contents/Resources/sidecar'
 
 const mocks = vi.hoisted(() => ({
   execFile: vi.fn(),
@@ -70,56 +70,12 @@ afterEach(() => {
 })
 
 describe('grantTunPermissions', () => {
-  beforeEach(() => {
-    mocks.execFile.mockImplementation((_file, _args, cb) => cb(null, { stdout: '', stderr: '' }))
-  })
+  it.each(['win32', 'darwin', 'linux'] as const)('does not elevate on %s', async (platform) => {
+    setPlatform(platform)
+    const { grantTunPermissions, requestTunPermissions } = await import('./permissions')
 
-  it('does not run chown again when the core is already setuid root', async () => {
-    // The PKG installer leaves the core like this; chown inside the app bundle then fails
-    // with "Operation not permitted" even as root.
-    setPlatform('darwin')
-    mocks.stat.mockResolvedValue({ mode: 0o104755, uid: 0 })
-    const { grantTunPermissions } = await import('./permissions')
-
-    await expect(grantTunPermissions()).resolves.toBeUndefined()
-    expect(mocks.stat).toHaveBeenCalledWith(`${CORE_DIR}/mihomo`)
-    expect(mocks.execFile).not.toHaveBeenCalled()
-  })
-
-  it('still asks for permission when the core is not setuid', async () => {
-    setPlatform('darwin')
-    mocks.stat.mockResolvedValue({ mode: 0o100755, uid: 0 })
-    const { grantTunPermissions } = await import('./permissions')
-
-    await grantTunPermissions()
-    expect(mocks.execFile).toHaveBeenCalledTimes(1)
-    expect(mocks.execFile.mock.calls[0][0]).toBe('osascript')
-  })
-
-  it('still asks for permission when the core cannot be read', async () => {
-    setPlatform('darwin')
-    mocks.stat.mockRejectedValue(Object.assign(new Error('ENOENT'), { code: 'ENOENT' }))
-    const { grantTunPermissions } = await import('./permissions')
-
-    await grantTunPermissions()
-    expect(mocks.execFile.mock.calls[0][0]).toBe('osascript')
-  })
-
-  it('still runs pkexec on Linux when the core is setuid but not owned by root', async () => {
-    setPlatform('linux')
-    mocks.stat.mockResolvedValue({ mode: 0o104755, uid: 1000 })
-    const { grantTunPermissions } = await import('./permissions')
-
-    await grantTunPermissions()
-    expect(mocks.execFile.mock.calls.map((call) => call[0])).toEqual(['pkexec', 'pkexec'])
-  })
-
-  it('skips pkexec on Linux when the core is already setuid root', async () => {
-    setPlatform('linux')
-    mocks.stat.mockResolvedValue({ mode: 0o104755, uid: 0 })
-    const { grantTunPermissions } = await import('./permissions')
-
-    await grantTunPermissions()
+    await expect(grantTunPermissions()).rejects.toThrow('TUN mode is not available')
+    await expect(requestTunPermissions()).rejects.toThrow('TUN mode is not available')
     expect(mocks.execFile).not.toHaveBeenCalled()
   })
 })
@@ -139,97 +95,15 @@ describe('checkMihomoCorePermissions', () => {
 })
 
 describe('restartAsAdmin', () => {
-  const originalArgv = process.argv
-
-  type ExecCallback = (error: Error | null, result?: { stdout: string; stderr: string }) => void
-
-  // `granted` decides how the user answers the UAC prompt.
-  function mockElevation(granted: boolean): void {
-    mocks.execFile.mockImplementation(
-      (_file: string, _args: string[], _options: unknown, cb: ExecCallback) => {
-        if (granted) cb(null, { stdout: '', stderr: '' })
-        else cb(Object.assign(new Error('Command failed'), { code: 1 }))
-      }
-    )
-  }
-
-  function elevateScript(): string {
-    const [file, args, options] = mocks.execFile.mock.calls[0]
-    expect(file).toBe('powershell.exe')
-    expect(args.slice(0, 3)).toEqual(['-NoProfile', '-NonInteractive', '-Command'])
-    expect(options).toMatchObject({ windowsHide: true })
-    return args[3]
-  }
-
-  async function restart(
-    forTun = true
-  ): Promise<{ stopCore: ReturnType<typeof vi.fn>; result: Promise<void> }> {
-    const stopCore = vi.fn().mockResolvedValue(undefined)
-    const permissions = await import('./permissions')
-    permissions.setStopCoreBeforeAdminRestart(stopCore)
-    return { stopCore, result: permissions.restartAsAdmin(forTun) }
-  }
-
-  beforeEach(() => {
+  it('refuses to relaunch with administrator rights', async () => {
     setPlatform('win32')
-    process.argv = [
-      'C:\\Clash Party\\Clash Party.exe',
-      "--it's",
-      '--admin-restart-for-tun',
-      '--admin-restart-wait-pid=1'
-    ]
-  })
+    const { restartAsAdmin } = await import('./permissions')
 
-  afterEach(() => {
-    process.argv = originalArgv
-  })
-
-  it('asks for admin rights while the app is still running, then stops the core and quits', async () => {
-    mockElevation(true)
-    const { stopCore, result } = await restart()
-    await result
-
-    expect(stopCore).toHaveBeenCalledWith(true)
-    expect(mocks.disableSysProxySync).toHaveBeenCalledTimes(1)
-    expect(mocks.appExit).toHaveBeenCalledWith(0)
-    const order = [
-      mocks.execFile.mock.invocationCallOrder[0],
-      stopCore.mock.invocationCallOrder[0],
-      mocks.disableSysProxySync.mock.invocationCallOrder[0],
-      mocks.appExit.mock.invocationCallOrder[0]
-    ]
-    expect(order).toEqual([...order].sort((a, b) => a - b))
-  })
-
-  it('elevates the app itself and tells the new instance which process to wait for', async () => {
-    mockElevation(true)
-    const { result } = await restart()
-    await result
-
-    // The UAC prompt must name the app, not a helper such as PowerShell.
-    expect(elevateScript()).toBe(
-      `try { Start-Process -FilePath '${process.execPath}' -ArgumentList '--it''s', '--admin-restart-for-tun', '--admin-restart-wait-pid=${process.pid}' -Verb RunAs -ErrorAction Stop } catch { exit 1 }`
-    )
-  })
-
-  it('does not add the TUN flag for a plain admin restart', async () => {
-    mockElevation(true)
-    const { result } = await restart(false)
-    await result
-
-    expect(elevateScript()).toContain(
-      `-ArgumentList '--it''s', '--admin-restart-wait-pid=${process.pid}' -Verb RunAs`
-    )
-  })
-
-  it('keeps the app and the core running when UAC is declined', async () => {
-    mockElevation(false)
-    const { stopCore, result } = await restart()
-
-    await expect(result).rejects.toThrow('Administrator permission was not granted')
-    expect(stopCore).not.toHaveBeenCalled()
-    expect(mocks.disableSysProxySync).not.toHaveBeenCalled()
+    await expect(restartAsAdmin(true)).rejects.toThrow('does not request administrator')
+    await expect(restartAsAdmin(false)).rejects.toThrow('does not request administrator')
+    expect(mocks.execFile).not.toHaveBeenCalled()
     expect(mocks.appExit).not.toHaveBeenCalled()
+    expect(mocks.disableSysProxySync).not.toHaveBeenCalled()
   })
 })
 
@@ -252,7 +126,7 @@ describe('waitForAdminRestartSource', () => {
   })
 
   it('blocks until the instance that asked for the restart has exited', async () => {
-    process.argv = ['Clash Party.exe', '--admin-restart-for-tun', '--admin-restart-wait-pid=4321']
+    process.argv = ['NoahsArk.exe', '--admin-restart-for-tun', '--admin-restart-wait-pid=4321']
     // Still running for two checks (one of them without access), then gone.
     killSpy
       .mockImplementationOnce(() => true)
@@ -271,7 +145,7 @@ describe('waitForAdminRestartSource', () => {
   })
 
   it('gives up after the timeout when the old instance never exits', async () => {
-    process.argv = ['Clash Party.exe', '--admin-restart-wait-pid=4321']
+    process.argv = ['NoahsArk.exe', '--admin-restart-wait-pid=4321']
     killSpy.mockImplementation(() => true)
     const now = vi.spyOn(Date, 'now')
     let clock = 0
@@ -286,9 +160,9 @@ describe('waitForAdminRestartSource', () => {
   })
 
   it.each([
-    ['no wait argument', ['Clash Party.exe', '--admin-restart-for-tun']],
-    ['an invalid process id', ['Clash Party.exe', '--admin-restart-wait-pid=abc']],
-    ['a zero process id', ['Clash Party.exe', '--admin-restart-wait-pid=0']]
+    ['no wait argument', ['NoahsArk.exe', '--admin-restart-for-tun']],
+    ['an invalid process id', ['NoahsArk.exe', '--admin-restart-wait-pid=abc']],
+    ['a zero process id', ['NoahsArk.exe', '--admin-restart-wait-pid=0']]
   ])('does not wait with %s', async (_name, argv) => {
     process.argv = argv
     const { waitForAdminRestartSource } = await import('./permissions')
@@ -299,7 +173,7 @@ describe('waitForAdminRestartSource', () => {
 
   it('does nothing on other platforms', async () => {
     setPlatform('darwin')
-    process.argv = ['Clash Party', '--admin-restart-wait-pid=4321']
+    process.argv = ['NoahsArk', '--admin-restart-wait-pid=4321']
     const { waitForAdminRestartSource } = await import('./permissions')
 
     waitForAdminRestartSource()
@@ -338,7 +212,7 @@ describe('checkHighPrivilegeCore on Windows', () => {
     // the administrator's normal core look like an elevated one in this session.
     mockCommands(
       [
-        row('Clash Party.exe', process.pid, 2),
+        row('NoahsArk.exe', process.pid, 2),
         row('mihomo.exe', 4321, 1),
         // A disconnected session has an empty session name.
         '"mihomo.exe","5678","","3","12,345 K"'
@@ -353,11 +227,7 @@ describe('checkHighPrivilegeCore on Windows', () => {
 
   it('still detects an elevated core in the current session', async () => {
     mockCommands(
-      [
-        row('Clash Party.exe', process.pid, 1),
-        row('mihomo.exe', 4321, 1),
-        row('mihomo.exe', 99, 2)
-      ],
+      [row('NoahsArk.exe', process.pid, 1), row('mihomo.exe', 4321, 1), row('mihomo.exe', 99, 2)],
       [{ Name: 'mihomo', Id: 4321, Path: null }]
     )
     const { checkHighPrivilegeCore } = await import('./permissions')
@@ -370,7 +240,7 @@ describe('checkHighPrivilegeCore on Windows', () => {
 
   it('still detects a core running in the services session', async () => {
     mockCommands(
-      [row('Clash Party.exe', process.pid, 1), row('mihomo.exe', 4321, 0)],
+      [row('NoahsArk.exe', process.pid, 1), row('mihomo.exe', 4321, 0)],
       [{ Name: 'mihomo', Id: 4321, Path: null }]
     )
     const { checkHighPrivilegeCore } = await import('./permissions')
@@ -386,7 +256,7 @@ describe('checkHighPrivilegeCore on Windows', () => {
   })
 
   it('gives the full process scan enough time on a slow machine (#2322)', async () => {
-    mockCommands([row('Clash Party.exe', process.pid, 1)], [])
+    mockCommands([row('NoahsArk.exe', process.pid, 1)], [])
     const { checkHighPrivilegeCore } = await import('./permissions')
 
     await checkHighPrivilegeCore()
@@ -440,7 +310,7 @@ describe('checkHighPrivilegeCore on Windows', () => {
           if (args.includes('/FI')) {
             cb(null, { stdout: '"svchost.exe","13848","Services","0","9,000 K"', stderr: '' })
           } else {
-            cb(null, { stdout: row('Clash Party.exe', process.pid, 1), stderr: '' })
+            cb(null, { stdout: row('NoahsArk.exe', process.pid, 1), stderr: '' })
           }
         }
       )
@@ -452,7 +322,7 @@ describe('checkHighPrivilegeCore on Windows', () => {
     it('ignores a core it can still signal (same privileges) or one that has exited', async () => {
       for (const killError of [undefined, 'ESRCH']) {
         mockPidFileCore(13848, killError)
-        mockCommands([row('Clash Party.exe', process.pid, 1)], [])
+        mockCommands([row('NoahsArk.exe', process.pid, 1)], [])
         const { checkHighPrivilegeCore } = await import('./permissions')
 
         expect(await checkHighPrivilegeCore()).toBe(false)

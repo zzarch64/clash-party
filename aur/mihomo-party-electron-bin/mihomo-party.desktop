@@ -1,10 +1,10 @@
 [Desktop Entry]
-Name=Clash Party
-Exec=mihomo-party %U
+Name=Noah's Ark
+Exec=noahs-ark %U
 Terminal=false
 Type=Application
-Icon=mihomo-party
-StartupWMClass=mihomo-party
+Icon=noahs-ark
+StartupWMClass=noahs-ark
 MimeType=x-scheme-handler/clash;x-scheme-handler/mihomo;
-Comment=Clash Party
+Comment=Noah's Ark
 Categories=Utility;

@@ -1,18 +1,9 @@
-import { exec, execFile, spawn } from 'child_process'
+import { spawn } from 'child_process'
 import { readFile } from 'fs/promises'
 import path from 'path'
-import { promisify } from 'util'
 import { app, dialog, nativeImage, nativeTheme, shell } from 'electron'
 import i18next from 'i18next'
-import {
-  dataDir,
-  exePath,
-  mihomoCorePath,
-  overridePath,
-  profilePath,
-  resourcesDir
-} from '../utils/dirs'
-import { checkAdminPrivileges } from '../core/admin'
+import { dataDir, exePath, overridePath, profilePath } from '../utils/dirs'
 
 export function getFilePath(
   ext: string[],
@@ -60,44 +51,6 @@ export function openFile(type: 'profile' | 'override', id: string, ext?: 'yaml' 
   }
   if (type === 'override') {
     shell.openPath(overridePath(id, ext || 'js'))
-  }
-}
-
-export async function openUWPTool(): Promise<void> {
-  const execPromise = promisify(exec)
-  const execFilePromise = promisify(execFile)
-  const uwpToolPath = path.join(resourcesDir(), 'files', 'enableLoopback.exe')
-
-  const isAdmin = await checkAdminPrivileges()
-
-  if (!isAdmin) {
-    const escapedPath = uwpToolPath.replace(/'/g, "''")
-    const command = `powershell -NoProfile -Command "Start-Process -FilePath '${escapedPath}' -Verb RunAs -Wait"`
-
-    await execPromise(command, { windowsHide: true })
-    return
-  }
-  await execFilePromise(uwpToolPath)
-}
-
-export async function setupFirewall(): Promise<void> {
-  const execPromise = promisify(exec)
-
-  if (process.platform === 'win32') {
-    const rules = [
-      { name: 'mihomo', program: mihomoCorePath('mihomo') },
-      { name: 'mihomo-alpha', program: mihomoCorePath('mihomo-alpha') },
-      { name: 'Mihomo Party', program: exePath() }
-    ]
-    for (const rule of rules) {
-      await execPromise(`netsh advfirewall firewall delete rule name="${rule.name}"`, {
-        shell: 'cmd'
-      }).catch(() => {})
-      await execPromise(
-        `netsh advfirewall firewall add rule name="${rule.name}" dir=in action=allow program="${rule.program}" enable=yes profile=any`,
-        { shell: 'cmd' }
-      )
-    }
   }
 }
 

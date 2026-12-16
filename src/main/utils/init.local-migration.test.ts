@@ -1,14 +1,17 @@
 import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, existsSync } from 'fs'
 import { tmpdir } from 'os'
 import path from 'path'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import yaml from 'yaml'
 
 let dataDir = ''
 
 vi.mock('electron', () => ({
   app: {
-    getPath: () => dataDir,
+    // Packaged Windows builds keep data beside the executable. Point exe at the
+    // parent of `dataDir` so that directory is `<exe dir>/data` on every OS.
+    getPath: (name: string) =>
+      name === 'exe' ? path.join(path.dirname(dataDir), 'NoahsArk.exe') : dataDir,
     getPathSync: () => dataDir,
     getVersion: () => '0.0.0-test',
     isPackaged: true,
@@ -116,10 +119,19 @@ function seedLegacyData(): void {
 }
 
 describe('local migration', () => {
+  const originalPlatform = process.platform
+
   beforeEach(() => {
-    dataDir = mkdtempSync(path.join(tmpdir(), 'clash-party-migration-'))
+    // Packaged Windows is always portable. Exercise that path on every OS.
+    Object.defineProperty(process, 'platform', { value: 'win32' })
+    const root = mkdtempSync(path.join(tmpdir(), 'noahs-ark-migration-'))
+    dataDir = path.join(root, 'data')
     mkdirSync(path.join(dataDir, 'profiles'), { recursive: true })
     vi.resetModules()
+  })
+
+  afterEach(() => {
+    Object.defineProperty(process, 'platform', { value: originalPlatform })
   })
 
   it('migrates legacy simple-mode data into a local profile', async () => {

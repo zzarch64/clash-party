@@ -78,7 +78,7 @@ export async function exportLocalConfig(id?: string): Promise<LocalPreview & { p
   if (preview.errors.length) return preview
   const { canceled, filePath } = await dialog.showSaveDialog({
     title: '导出配置',
-    defaultPath: path.join(app.getPath('documents'), 'clash-party-config.yaml'),
+    defaultPath: path.join(app.getPath('documents'), 'noahs-ark-config.yaml'),
     filters: [{ name: 'YAML', extensions: ['yaml', 'yml'] }]
   })
   if (canceled || !filePath) return preview

@@ -1,4 +1,4 @@
-# Clash Party Provider Integration v2
+# Noah's Ark Provider Integration v2
 
 Client spec: `cpx-plugin/2`.
 

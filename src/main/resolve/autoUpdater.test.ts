@@ -50,8 +50,8 @@ function setPlatform(platform: NodeJS.Platform): void {
   Object.defineProperty(process, 'platform', { value: platform, configurable: true })
 }
 
-function installerPath(version: string): string {
-  return path.join('/updates', `clash-party-windows-${version}-${process.arch}-setup.exe`)
+function portableArchive(version: string): string {
+  return path.join('/updates', `noahs-ark-windows-${version}-${process.arch}-portable.7z`)
 }
 
 beforeEach(async () => {
@@ -79,33 +79,27 @@ afterEach(() => {
 })
 
 describe('downloadAndInstallUpdate on Windows', () => {
-  it('spawns the installer detached as admin and quits the app', async () => {
+  it('extracts the portable archive without requesting administrator rights', async () => {
     await autoUpdater.downloadAndInstallUpdate('1.2.3')
 
-    expect(h.spawn).toHaveBeenCalledWith(
-      installerPath('1.2.3'),
-      ['/S', '--updated', '--force-run'],
-      {
-        detached: true,
-        stdio: 'ignore'
-      }
-    )
+    const [command, args, options] = h.spawn.mock.calls[0]
+    expect(command).toBe('cmd')
+    expect(args[1]).toContain('7za.exe')
+    expect(args[1]).toContain(portableArchive('1.2.3'))
+    expect(String(args[1])).not.toMatch(/RunAs/i)
+    expect(options).toMatchObject({ shell: true, detached: true })
     expect(h.unref).toHaveBeenCalledTimes(1)
     expect(h.quit).toHaveBeenCalledTimes(1)
     expect(h.openPath).not.toHaveBeenCalled()
   })
 
-  it('throws when spawn fails and the shell.openPath fallback returns an error', async () => {
+  it('does not launch an installer when extracting the archive fails', async () => {
     h.spawn.mockImplementation(() => {
       throw new Error('spawn failed')
     })
-    h.openPath.mockResolvedValue('Access is denied')
 
-    await expect(autoUpdater.downloadAndInstallUpdate('1.2.3')).rejects.toThrow(
-      'Failed to execute installer: spawn failed. Fallback also failed: Access is denied'
-    )
-    expect(h.openPath).toHaveBeenCalledWith(installerPath('1.2.3'))
+    await expect(autoUpdater.downloadAndInstallUpdate('1.2.3')).rejects.toThrow('spawn failed')
+    expect(h.openPath).not.toHaveBeenCalled()
     expect(h.quit).not.toHaveBeenCalled()
-    expect(h.info).not.toHaveBeenCalledWith('Opened installer with shell.openPath as fallback')
   })
 })
