@@ -112,8 +112,8 @@ const Override: React.FC = () => {
           const name = file?.name.toLowerCase() ?? ''
           if (name.endsWith('.js') || name.endsWith('.yaml')) {
             // Electron 32 起已移除 File 上的非标准 path 属性，只能通过 webUtils 拿真实路径
-            const path = window.api.webUtils.getPathForFile(file)
-            const content = await readTextFile(path)
+            const diskPath = window.api.webUtils.getPathForFile(file)
+            const content = diskPath ? await readTextFile(diskPath) : await file.text()
             await addOverrideItemRef.current({
               name: file.name,
               type: 'local',

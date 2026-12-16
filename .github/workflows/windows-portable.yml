@@ -1,0 +1,41 @@
+name: Windows portable
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows-x64:
+    name: Windows x64 portable
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+      - name: Install dependencies
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+        run: pnpm install --ignore-scripts
+      - name: Download the Windows mihomo sidecar
+        run: node scripts/prepare.mjs --x64
+      - name: Build the portable executable
+        run: pnpm exec tauri build --no-bundle
+      - name: Assemble the portable directory
+        run: node scripts/assemble-portable.mjs
+      - name: Upload the portable package
+        uses: actions/upload-artifact@v4
+        with:
+          name: noahs-ark-windows-x64-portable
+          path: dist/noahs-ark-windows-x64-portable
+          if-no-files-found: error

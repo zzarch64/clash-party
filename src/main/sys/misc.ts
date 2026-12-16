@@ -72,11 +72,12 @@ export function resetAppConfig(): void {
       }
     ).unref()
   } else {
+    const relaunch = process.env.NOAHS_ARK_EXE || process.argv.join(' ')
     const script = `while kill -0 ${process.pid} 2>/dev/null; do
   sleep 0.1
 done
   rm -rf '${dataDir()}'
-  ${process.argv.join(' ')} & disown
+  ${relaunch} & disown
 exit
 `
     spawn('sh', ['-c', `"${script}"`], {

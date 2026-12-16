@@ -1,0 +1,6 @@
+{
+  "identifier": "default",
+  "description": "Noah's Ark desktop windows",
+  "windows": ["*"],
+  "permissions": ["core:default", "core:event:default"]
+}
