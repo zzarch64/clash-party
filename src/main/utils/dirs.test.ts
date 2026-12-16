@@ -43,6 +43,16 @@ function writeFixture(filePath: string, content: string): void {
   writeFileSync(filePath, content)
 }
 
+async function withPlatform<T>(platform: NodeJS.Platform, run: () => Promise<T>): Promise<T> {
+  const original = process.platform
+  Object.defineProperty(process, 'platform', { value: platform })
+  try {
+    return await run()
+  } finally {
+    Object.defineProperty(process, 'platform', { value: original })
+  }
+}
+
 beforeEach(() => {
   tmpRoot = mkdtempSync(path.join(tmpdir(), 'clash-party-dirs-'))
   appDataDir = path.join(tmpRoot, 'app-data')
@@ -81,28 +91,26 @@ describe('configureAppPaths', () => {
   })
 
   it('leaves packaged stable and dev-release builds on production paths', async () => {
-    packaged = true
-    const { configureAppPaths } = await import('./dirs')
-    configureAppPaths()
+    await withPlatform('darwin', async () => {
+      packaged = true
+      const { configureAppPaths } = await import('./dirs')
+      configureAppPaths()
 
-    expect(setName).not.toHaveBeenCalled()
-    expect(paths.userData).toBe(path.join(appDataDir, 'mihomo-party'))
-    expect(paths.sessionData).toBe(path.join(appDataDir, 'mihomo-party', 'cache'))
+      expect(setName).not.toHaveBeenCalled()
+      expect(paths.userData).toBe(path.join(appDataDir, 'mihomo-party'))
+      expect(paths.sessionData).toBe(path.join(appDataDir, 'mihomo-party', 'cache'))
+    })
   })
 
   it('stores packaged Windows data next to the executable', async () => {
-    packaged = true
-    const originalPlatform = process.platform
-    Object.defineProperty(process, 'platform', { value: 'win32' })
-    try {
+    await withPlatform('win32', async () => {
+      packaged = true
       const { configureAppPaths, dataDir } = await import('./dirs')
       configureAppPaths()
 
       expect(paths.userData).toBe(path.join(exeDir, 'data'))
       expect(dataDir()).toBe(path.join(exeDir, 'data'))
-    } finally {
-      Object.defineProperty(process, 'platform', { value: originalPlatform })
-    }
+    })
   })
 
   it('keeps portable userData precedence over local development isolation', async () => {
@@ -117,61 +125,69 @@ describe('configureAppPaths', () => {
   })
 
   it('migrates legacy IndexedDB and Network into cache before setting sessionData', async () => {
-    packaged = true
-    const dataRoot = paths.userData
-    const legacyIdbSubpath = path.join('IndexedDB', 'file__0.indexeddb.leveldb', '000001.ldb')
-    const legacyNetworkSubpath = path.join('Network', 'Cookies')
-    writeFixture(path.join(dataRoot, legacyIdbSubpath), 'legacy-idb-data')
-    writeFixture(path.join(dataRoot, legacyNetworkSubpath), 'legacy-cookie-data')
+    await withPlatform('darwin', async () => {
+      packaged = true
+      const dataRoot = paths.userData
+      const legacyIdbSubpath = path.join('IndexedDB', 'file__0.indexeddb.leveldb', '000001.ldb')
+      const legacyNetworkSubpath = path.join('Network', 'Cookies')
+      writeFixture(path.join(dataRoot, legacyIdbSubpath), 'legacy-idb-data')
+      writeFixture(path.join(dataRoot, legacyNetworkSubpath), 'legacy-cookie-data')
 
-    const expectedCacheDir = path.join(dataRoot, 'cache')
-    let migratedBeforeSetSessionData = false
-    setPath.mockImplementation((name: string, value: string) => {
-      if (name === 'sessionData') {
-        migratedBeforeSetSessionData =
-          existsSync(path.join(value, legacyIdbSubpath)) &&
-          existsSync(path.join(value, legacyNetworkSubpath)) &&
-          !existsSync(path.join(dataRoot, 'IndexedDB')) &&
-          !existsSync(path.join(dataRoot, 'Network'))
-      }
-      paths[name] = value
+      const expectedCacheDir = path.join(dataRoot, 'cache')
+      let migratedBeforeSetSessionData = false
+      setPath.mockImplementation((name: string, value: string) => {
+        if (name === 'sessionData') {
+          migratedBeforeSetSessionData =
+            existsSync(path.join(value, legacyIdbSubpath)) &&
+            existsSync(path.join(value, legacyNetworkSubpath)) &&
+            !existsSync(path.join(dataRoot, 'IndexedDB')) &&
+            !existsSync(path.join(dataRoot, 'Network'))
+        }
+        paths[name] = value
+      })
+
+      const { configureAppPaths } = await import('./dirs')
+      configureAppPaths()
+
+      expect(setPath).toHaveBeenCalledWith('sessionData', expectedCacheDir)
+      expect(migratedBeforeSetSessionData).toBe(true)
+      expect(existsSync(path.join(dataRoot, 'IndexedDB'))).toBe(false)
+      expect(existsSync(path.join(dataRoot, 'Network'))).toBe(false)
+      expect(readFileSync(path.join(expectedCacheDir, legacyIdbSubpath), 'utf8')).toBe(
+        'legacy-idb-data'
+      )
+      expect(readFileSync(path.join(expectedCacheDir, legacyNetworkSubpath), 'utf8')).toBe(
+        'legacy-cookie-data'
+      )
     })
-
-    const { configureAppPaths } = await import('./dirs')
-    configureAppPaths()
-
-    expect(setPath).toHaveBeenCalledWith('sessionData', expectedCacheDir)
-    expect(migratedBeforeSetSessionData).toBe(true)
-    expect(existsSync(path.join(dataRoot, 'IndexedDB'))).toBe(false)
-    expect(existsSync(path.join(dataRoot, 'Network'))).toBe(false)
-    expect(readFileSync(path.join(expectedCacheDir, legacyIdbSubpath), 'utf8')).toBe(
-      'legacy-idb-data'
-    )
-    expect(readFileSync(path.join(expectedCacheDir, legacyNetworkSubpath), 'utf8')).toBe(
-      'legacy-cookie-data'
-    )
   })
 
   it('preserves existing cache IndexedDB and Network without overwriting', async () => {
-    packaged = true
-    const dataRoot = paths.userData
-    const cacheDir = path.join(dataRoot, 'cache')
+    await withPlatform('darwin', async () => {
+      packaged = true
+      const dataRoot = paths.userData
+      const cacheDir = path.join(dataRoot, 'cache')
 
-    writeFixture(path.join(dataRoot, 'IndexedDB', 'legacy.txt'), 'legacy-idb')
-    writeFixture(path.join(dataRoot, 'Network', 'Cookies'), 'legacy-cookies')
-    writeFixture(path.join(cacheDir, 'IndexedDB', 'current.txt'), 'current-idb')
-    writeFixture(path.join(cacheDir, 'Network', 'Cookies'), 'current-cookies')
+      writeFixture(path.join(dataRoot, 'IndexedDB', 'legacy.txt'), 'legacy-idb')
+      writeFixture(path.join(dataRoot, 'Network', 'Cookies'), 'legacy-cookies')
+      writeFixture(path.join(cacheDir, 'IndexedDB', 'current.txt'), 'current-idb')
+      writeFixture(path.join(cacheDir, 'Network', 'Cookies'), 'current-cookies')
 
-    const { configureAppPaths } = await import('./dirs')
-    configureAppPaths()
+      const { configureAppPaths } = await import('./dirs')
+      configureAppPaths()
 
-    expect(readFileSync(path.join(cacheDir, 'IndexedDB', 'current.txt'), 'utf8')).toBe(
-      'current-idb'
-    )
-    expect(existsSync(path.join(cacheDir, 'IndexedDB', 'legacy.txt'))).toBe(false)
-    expect(readFileSync(path.join(cacheDir, 'Network', 'Cookies'), 'utf8')).toBe('current-cookies')
-    expect(readFileSync(path.join(dataRoot, 'IndexedDB', 'legacy.txt'), 'utf8')).toBe('legacy-idb')
-    expect(readFileSync(path.join(dataRoot, 'Network', 'Cookies'), 'utf8')).toBe('legacy-cookies')
+      expect(readFileSync(path.join(cacheDir, 'IndexedDB', 'current.txt'), 'utf8')).toBe(
+        'current-idb'
+      )
+      expect(existsSync(path.join(cacheDir, 'IndexedDB', 'legacy.txt'))).toBe(false)
+      expect(readFileSync(path.join(cacheDir, 'Network', 'Cookies'), 'utf8')).toBe(
+        'current-cookies'
+      )
+      expect(readFileSync(path.join(dataRoot, 'IndexedDB', 'legacy.txt'), 'utf8')).toBe(
+        'legacy-idb'
+      )
+      expect(readFileSync(path.join(dataRoot, 'Network', 'Cookies'), 'utf8')).toBe('legacy-cookies')
+    })
   })
 })
 
