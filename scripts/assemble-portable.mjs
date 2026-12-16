@@ -34,7 +34,10 @@ mkdirSync(output, { recursive: true })
 cpSync(binary, path.join(output, exeName))
 if (process.platform !== 'win32') spawnSync('chmod', ['755', path.join(output, exeName)])
 
-cpSync(path.join(root, 'extra'), path.join(output, 'resources'), { recursive: true })
+cpSync(path.join(root, 'extra'), path.join(output, 'resources'), {
+  recursive: true,
+  filter: (source) => !source.endsWith('.node') && !source.endsWith('sub-store.bundle.cjs')
+})
 cpSync(path.join(root, 'build', 'PORTABLE'), path.join(output, 'PORTABLE'))
 
 const archiveBase = path.join(root, 'dist', `${folderName}`)

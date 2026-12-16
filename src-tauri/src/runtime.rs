@@ -4,6 +4,7 @@ use std::process::{Child, Command, Stdio};
 
 use serde_json::{json, Value};
 
+use crate::js_override::{self, is_smart};
 use crate::paths;
 use crate::store::{self, merge, Layout};
 
@@ -27,7 +28,7 @@ pub fn prepare(layout: &Layout, exe: &Path, secret: &str, port: u16) -> Result<R
             loaded
         }
     };
-    apply_yaml_overrides(layout, &profiles, current, &mut profile)?;
+    apply_overrides(layout, &profiles, current, &mut profile)?;
     if let Some(tun) = controlled.get_mut("tun") {
         if let Some(object) = tun.as_object_mut() {
             object.insert("enable".to_string(), Value::Bool(false));
@@ -54,11 +55,9 @@ pub fn prepare(layout: &Layout, exe: &Path, secret: &str, port: u16) -> Result<R
     })
 }
 
-fn apply_yaml_overrides(layout: &Layout, profiles: &Value, current: &str, profile: &mut Value) -> Result<(), String> {
+fn apply_overrides(layout: &Layout, profiles: &Value, current: &str, profile: &mut Value) -> Result<(), String> {
     let overrides = store::read_json_yaml(&layout.override_config(), store::default_override_config());
-    let Some(items) = overrides.get("items").and_then(|items| items.as_array()) else {
-        return Ok(());
-    };
+    let items = overrides.get("items").and_then(|items| items.as_array()).cloned().unwrap_or_default();
     let selected = profiles
         .get("items")
         .and_then(|items| items.as_array())
@@ -67,23 +66,65 @@ fn apply_yaml_overrides(layout: &Layout, profiles: &Value, current: &str, profil
         .and_then(|ids| ids.as_array())
         .cloned()
         .unwrap_or_default();
-    for item in items {
-        let id = item.get("id").and_then(|id| id.as_str()).unwrap_or("");
-        let ext = item.get("ext").and_then(|ext| ext.as_str()).unwrap_or("yaml");
-        if ext != "yaml" {
-            continue;
+    let mut ordered = Vec::new();
+    for item in &items {
+        if item.get("global").and_then(|value| value.as_bool()).unwrap_or(false) {
+            if let Some(id) = item.get("id").and_then(|id| id.as_str()) {
+                if !ordered.iter().any(|existing: &String| existing == id) {
+                    ordered.push(id.to_string());
+                }
+            }
         }
-        let global = item.get("global").and_then(|value| value.as_bool()).unwrap_or(false);
-        let enabled = selected.iter().any(|value| value.as_str() == Some(id)) || global;
-        if !enabled || id.is_empty() {
-            continue;
+    }
+    for id in selected.iter().filter_map(|id| id.as_str()) {
+        if !ordered.iter().any(|existing| existing == id) {
+            ordered.push(id.to_string());
         }
-        let overlay = store::read_yaml(&layout.override_file(id, "yaml"));
-        if !overlay.is_null() {
-            merge(profile, &overlay);
+    }
+    let (normal, smart): (Vec<_>, Vec<_>) = ordered.into_iter().partition(|id| !is_smart(id));
+    for id in normal.into_iter().chain(smart) {
+        apply_one(layout, &items, &id, profile)?;
+    }
+    Ok(())
+}
+
+fn apply_one(layout: &Layout, items: &[Value], id: &str, profile: &mut Value) -> Result<(), String> {
+    let Some(item) = items.iter().find(|item| item.get("id").and_then(|value| value.as_str()) == Some(id)) else {
+        return Ok(());
+    };
+    let ext = item.get("ext").and_then(|ext| ext.as_str()).unwrap_or("js");
+    let path = layout.override_file(id, ext);
+    let content = match std::fs::read_to_string(&path) {
+        Ok(content) => content,
+        Err(_) => return Ok(()),
+    };
+    match ext {
+        "yaml" => {
+            let overlay = store::read_yaml(&path);
+            if !overlay.is_null() {
+                merge(profile, &overlay);
+            }
+        }
+        _ => {
+            let output = js_override::run_script(&content, profile);
+            write_override_log(&layout.override_file(id, "log"), &output.lines);
+            if !output.failed {
+                *profile = output.profile;
+            }
         }
     }
     Ok(())
+}
+
+fn write_override_log(path: &Path, lines: &[(String, String)]) {
+    let body = lines
+        .iter()
+        .map(|(kind, line)| format!("[{kind}] {line}\n"))
+        .collect::<String>();
+    if let Some(parent) = path.parent() {
+        let _ = std::fs::create_dir_all(parent);
+    }
+    let _ = std::fs::write(path, body);
 }
 
 fn copy_geodata(exe: &Path, work: &Path) {
@@ -114,4 +155,61 @@ pub fn spawn(runtime: &Runtime) -> Result<Child, String> {
 pub fn stop(child: &mut Child) {
     let _ = child.kill();
     let _ = child.wait();
+}
+
+#[cfg(test)]
+mod tests {
+    use super::prepare;
+    use crate::store::Layout;
+    use serde_json::json;
+    use std::fs;
+
+    #[test]
+    fn global_javascript_runs_before_a_profile_override() {
+        let root = std::env::temp_dir().join(format!("noahs-override-test-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        let layout = Layout::new(root.clone());
+        fs::create_dir_all(layout.profiles()).unwrap();
+        fs::create_dir_all(layout.overrides()).unwrap();
+        crate::store::write_yaml(
+            &layout.profile_config(),
+            &json!({
+                "current": "p1",
+                "items": [{ "id": "p1", "override": ["profile-js"] }]
+            }),
+        )
+        .unwrap();
+        fs::write(layout.profile_file("p1"), "mode: rule\nrules:\n  - MATCH,DIRECT\n").unwrap();
+        crate::store::write_yaml(
+            &layout.override_config(),
+            &json!({
+                "items": [
+                    { "id": "profile-js", "ext": "js", "global": false },
+                    { "id": "global-js", "ext": "js", "global": true }
+                ]
+            }),
+        )
+        .unwrap();
+        fs::write(
+            layout.override_file("global-js", "js"),
+            "function main(config) { config.rules.unshift('DOMAIN,global.example,DIRECT'); return config }\n",
+        )
+        .unwrap();
+        fs::write(
+            layout.override_file("profile-js", "js"),
+            "function main(config) { config.rules.unshift('DOMAIN,profile.example,DIRECT'); return config }\n",
+        )
+        .unwrap();
+
+        prepare(&layout, std::path::Path::new("/tmp"), "secret", 9090).unwrap();
+        let runtime = crate::store::read_yaml(&layout.work_config());
+        let rules = runtime.get("rules").and_then(|value| value.as_array()).unwrap();
+        // Global runs first, then the profile override unshifts in front of it.
+        assert_eq!(rules[0].as_str(), Some("DOMAIN,profile.example,DIRECT"));
+        assert_eq!(rules[1].as_str(), Some("DOMAIN,global.example,DIRECT"));
+        let log = fs::read_to_string(layout.override_file("global-js", "log")).unwrap();
+        assert!(log.contains("[info] 开始执行脚本"));
+        assert!(log.contains("[info] 脚本执行成功"));
+        let _ = fs::remove_dir_all(root);
+    }
 }

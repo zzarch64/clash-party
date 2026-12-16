@@ -2,6 +2,7 @@
 
 mod api;
 mod commands;
+mod js_override;
 mod paths;
 mod proxy;
 mod runtime;
